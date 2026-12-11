@@ -1,6 +1,6 @@
 # One Pixel, One Job
 
-A no-login MVP built with React + Vite.
+A no-login experiment: a world map made from tiny pixels. Add one pixel to represent your current work situation.
 
 ## Run locally
 
@@ -12,12 +12,15 @@ npm run dev
 Open the local URL printed by Vite (usually http://localhost:5173).
 
 ## Included
-- 32 × 32 shared-looking pixel canvas
-- Employment status color picker
+
+- Pixelated world map with simplified continent outlines
+- Hover a pixel to inspect its work status and optional country / role
+- Six employment-status colors
 - One contribution per browser using localStorage
-- Optional country and role fields
+- Optional country and profession fields
 - Share / copy-link actions
 - Responsive layout
 
 ## Important MVP limitation
-This first version is a local prototype. Contributions are stored in the visitor's browser, so different visitors do **not** see one another's pixels yet. To make it genuinely global, connect a small backend such as Supabase (table + realtime subscription) and enforce one contribution per anonymous browser token server-side. The sample canvas is seeded for visual testing.
+
+This is still a local prototype. Pixels are stored in each visitor's browser, so visitors on different devices do **not** see one another's contributions. The map includes a small set of sample pixels for visual context. To make it genuinely global, connect a backend such as Supabase and enforce one contribution per anonymous browser token server-side.
