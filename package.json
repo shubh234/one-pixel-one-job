@@ -1,5 +1,5 @@
 {
-  "name": "one-pixel-one-job",
+  "name": "90s-arcade",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -13,9 +13,7 @@
     "vite": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "lucide-react": "^0.468.0",
-    "world-atlas": "^2.0.2",
-    "topojson-client": "^3.1.0"
+    "lucide-react": "^0.468.0"
   },
   "devDependencies": {}
 }
