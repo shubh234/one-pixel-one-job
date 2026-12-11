@@ -20,7 +20,7 @@ const insideRing=(x,y,ring)=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.l
 const insidePolygon=(x,y,rings)=>insideRing(x,y,rings[0])&&!rings.slice(1).some(ring=>insideRing(x,y,ring));
 const isLand=(x,y)=>landFeatures.some(geometry=>geometry.type==='Polygon'?insidePolygon(x,y,geometry.coordinates):geometry.type==='MultiPolygon'&&geometry.coordinates.some(polygon=>insidePolygon(x,y,polygon)));
 const cells=[];
-for(let lat=-57.5;lat<=77.5;lat+=2.5)for(let lon=-178.75;lon<=178.75;lon+=2.5)if(isLand(lon+1.25,lat+1.25))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+1.25))/180*500});
+for(let lat=-57.5;lat<=77.5;lat+=2.5)for(let lon=-178.75;lon<=178.75;lon+=2.5)if(isLand(lon+1.25,lat+1.25))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+1.25))/180*500-3.45});
 const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?.()||String(Date.now())+Math.random();localStorage.setItem(DEVICE_KEY,id);}return id;};
 function readSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{pixels:{},mine:null};}catch{return {pixels:{},mine:null};}}
 function WorldMap({pixels,onInspect,onHoverEnd,onHoverMove,selectedIndex,filter}) {
