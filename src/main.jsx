@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Copy, X, Check } from 'lucide-react';
+import { ArrowUpRight, Copy, X, Check, Search, Users, Globe2, BriefcaseBusiness } from 'lucide-react';
 import './style.css';
 
-const KEY = 'onepixelonejob-world-v1';
+const KEY = 'onepixelonejob-world-v2';
+const DEVICE_KEY = 'onepixelonejob-device';
 const statuses = [
   { id: 'employed', label: 'Employed', color: '#72c79a', note: 'I have a job' },
   { id: 'freelance', label: 'Freelancing', color: '#83b7ed', note: 'I work for myself' },
@@ -12,123 +13,75 @@ const statuses = [
   { id: 'founder', label: 'Building something', color: '#e98d9b', note: 'I’m building my own thing' },
   { id: 'between', label: 'In between', color: '#a6a6a6', note: 'Figuring out what’s next' },
 ];
-
-// Simplified continent outlines in longitude/latitude. The map is intentionally pixelated.
 const land = [
   [[-168,70],[-150,72],[-132,62],[-124,50],[-117,32],[-106,23],[-98,17],[-84,9],[-77,8],[-80,25],[-97,28],[-105,48],[-124,55],[-130,70]],
-  [[-52,60],[-42,82],[-20,78],[-28,60]],
-  [[-81,12],[-68,10],[-50,-2],[-44,-20],[-54,-35],[-70,-55],[-78,-35],[-82,-5]],
+  [[-52,60],[-42,82],[-20,78],[-28,60]], [[-81,12],[-68,10],[-50,-2],[-44,-20],[-54,-35],[-70,-55],[-78,-35],[-82,-5]],
   [[-11,72],[10,71],[32,60],[48,52],[42,38],[27,35],[12,44],[-5,48],[-11,60]],
   [[-18,36],[10,38],[34,31],[48,12],[40,-12],[30,-34],[17,-35],[2,-25],[-10,5],[-17,20]],
   [[30,70],[60,72],[90,68],[120,60],[145,55],[165,48],[155,35],[135,30],[122,18],[108,8],[95,8],[80,22],[65,25],[52,40],[40,48]],
-  [[43,12],[52,12],[51,-12],[44,-25],[39,-18]],
-  [[112,-11],[132,-10],[153,-25],[146,-40],[126,-44],[114,-30]],
-  [[-8,58],[2,59],[0,51],[-6,50]],
-  [[95,5],[120,8],[128,-4],[115,-10],[104,-5]],
-  [[130,32],[143,44],[146,38],[137,30]],
+  [[43,12],[52,12],[51,-12],[44,-25],[39,-18]], [[112,-11],[132,-10],[153,-25],[146,-40],[126,-44],[114,-30]],
+  [[-8,58],[2,59],[0,51],[-6,50]], [[95,5],[120,8],[128,-4],[115,-10],[104,-5]], [[130,32],[143,44],[146,38],[137,30]],
   [[-180,-72],[-120,-72],[-60,-72],[0,-72],[60,-72],[120,-72],[180,-72],[180,-90],[-180,-90]]
 ];
-const inside = (x, y, poly) => {
-  let hit = false;
-  for (let i=0,j=poly.length-1;i<poly.length;j=i++) {
-    const [xi,yi]=poly[i], [xj,yj]=poly[j];
-    if (((yi>y)!==(yj>y)) && x < (xj-xi)*(y-yi)/(yj-yi)+xi) hit=!hit;
-  }
-  return hit;
-};
-const cells = [];
-for (let lat=-57; lat<=77; lat+=5) {
-  for (let lon=-177; lon<=177; lon+=5) {
-    if (land.some(poly=>inside(lon+2.5,lat+2.5,poly))) {
-      cells.push({ lon, lat, x: (lon+180)/360*1000, y: (90-(lat+2.5))/180*500 });
-    }
-  }
-}
-const seeded = () => {
-  const result = {};
-  // A few muted sample pixels make the world map feel alive in the first preview.
-  cells.forEach((cell,i) => {
-    const n=(i*37+Math.floor(i/11)*13)%173;
-    if(n<3) result[i]={status:['employed','freelance','looking','student','founder','between'][i%6],country:'',role:'',sample:true};
-  });
-  return result;
-};
-function readSaved() {
-  try { const value=JSON.parse(localStorage.getItem(KEY)); return value?.pixels ? value : {pixels:seeded(),mine:null}; }
-  catch { return {pixels:seeded(),mine:null}; }
-}
-function WorldMap({ pixels, onHover, onLeave }) {
-  return <svg className="world-map" viewBox="0 0 1000 500" role="group" aria-label="Pixel map of people around the world">
-    <defs><pattern id="map-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#292927" strokeWidth="0.7"/></pattern></defs>
+const inside = (x,y,poly) => { let hit=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)hit=!hit;}return hit; };
+const cells=[];
+for(let lat=-57;lat<=77;lat+=5)for(let lon=-177;lon<=177;lon+=5)if(land.some(p=>inside(lon+2.5,lat+2.5,p)))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+2.5))/180*500});
+const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?.()||String(Date.now())+Math.random();localStorage.setItem(DEVICE_KEY,id);}return id;};
+function readSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{pixels:{},mine:null};}catch{return {pixels:{},mine:null};}}
+function WorldMap({pixels,onInspect,selectedIndex,filter}) {
+  return <svg className="world-map" viewBox="0 0 1000 500" role="group" aria-label="Interactive pixel map of work situations around the world">
+    <defs><pattern id="map-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#292927" strokeWidth=".7"/></pattern></defs>
     <rect width="1000" height="500" fill="url(#map-grid)" opacity=".55"/>
-    {cells.map((cell,i) => {
-      const entry=pixels[i], status=statuses.find(s=>s.id===entry?.status);
-      return <rect key={i} x={cell.x+1} y={cell.y+1} width="5.2" height="5.2" rx="1"
-        fill={status?.color || '#343431'} className={entry ? 'map-pixel occupied' : 'map-pixel'}
-        onMouseEnter={e=>onHover({cell,entry,status,clientX:e.clientX,clientY:e.clientY})}
-        onMouseMove={e=>onHover({cell,entry,status,clientX:e.clientX,clientY:e.clientY})}
-        onMouseLeave={onLeave}
-        aria-label={entry ? status?.label : 'Open pixel'}/>;
-    })}
+    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+1} y={cell.y+1} width="5.2" height="5.2" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${entry&&filter!=='all'&&entry.status!==filter?'filtered-out':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={()=>onInspect(i)} onClick={()=>onInspect(i)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
   </svg>;
 }
-function App() {
+function App(){
   const [saved,setSaved]=useState(readSaved);
-  const pixels=saved.pixels;
-  const mine=saved.mine;
-  const [showForm,setShowForm]=useState(false);
-  const [status,setStatus]=useState('looking');
-  const [country,setCountry]=useState('');
-  const [role,setRole]=useState('');
-  const [toast,setToast]=useState('');
-  const [showAbout,setShowAbout]=useState(false);
-  const [hover,setHover]=useState(null);
-  const total=useMemo(()=>Object.values(pixels).filter(p=>!p.sample).length,[pixels]);
+  const [showForm,setShowForm]=useState(false),[status,setStatus]=useState('looking'),[country,setCountry]=useState(''),[role,setRole]=useState('');
+  const [toast,setToast]=useState(''),[showAbout,setShowAbout]=useState(false),[filter,setFilter]=useState('all'),[search,setSearch]=useState('');
+  const [selectedIndex,setSelectedIndex]=useState(null),[loading,setLoading]=useState(false);
+  const pixels=saved.pixels||{},mine=saved.mine;
+  const entries=useMemo(()=>Object.entries(pixels).map(([index,value])=>({index:Number(index),...value})).filter(p=>!p.sample),[pixels]);
+  const visibleEntries=useMemo(()=>entries.filter(p=>(filter==='all'||p.status===filter)&&(!search||[p.role,p.country].join(' ').toLowerCase().includes(search.toLowerCase()))),[entries,filter,search]);
+  const stats=useMemo(()=>{const counts=Object.fromEntries(statuses.map(s=>[s.id,entries.filter(p=>p.status===s.id).length]));const countries=new Set(entries.map(p=>p.country?.trim()).filter(Boolean));const roles=new Set(entries.map(p=>p.role?.trim()).filter(Boolean));return {counts,countries:countries.size,roles:roles.size,total:entries.length};},[entries]);
   useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(saved));},[saved]);
-  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2400);return()=>clearTimeout(t);},[toast]);
-  const addPixel=()=>{
-    if(mine){setToast('You’ve already added your pixel.');return;}
-    const available=cells.map((_,i)=>i).filter(i=>!pixels[i]);
-    if(!available.length){setToast('The map is full. Thanks for being here.');return;}
-    const index=available[Math.floor(Math.random()*available.length)];
-    const contribution={status,country:country.trim(),role:role.trim()};
-    setSaved(prev=>({pixels:{...prev.pixels,[index]:contribution},mine:{...contribution,index}}));
-    setShowForm(false);setToast('Your pixel is on the map.');
-  };
-  const share=async()=>{
-    const s=statuses.find(x=>x.id===mine?.status);
-    const message=`I added my pixel to One Pixel, One Job. ${s?.label||''}${mine?.role?` · ${mine.role}`:''}${mine?.country?` · ${mine.country}`:''}\nOne pixel. One job.`;
-    try{if(navigator.share)await navigator.share({title:'One Pixel, One Job',text:message,url:location.href});else{await navigator.clipboard.writeText(message+'\n'+location.href);setToast('Share text copied.');}}catch(e){if(e.name!=='AbortError')setToast('Could not share right now.');}
-  };
-  const copyLink=async()=>{try{await navigator.clipboard.writeText(location.href);setToast('Link copied.');}catch{setToast('Copy is not available in this browser.');}};
+  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t);},[toast]);
+  const addPixel=()=>{if(mine){setToast('You’ve already added your pixel.');return;}const available=cells.map((_,i)=>i).filter(i=>!pixels[i]);if(!available.length){setToast('The map is full.');return;}const index=available[Math.floor(Math.random()*available.length)];const contribution={status,country:country.trim(),role:role.trim(),createdAt:new Date().toISOString()};setSaved(prev=>({pixels:{...prev.pixels,[index]:contribution},mine:{...contribution,index}}));setSelectedIndex(index);setShowForm(false);setToast('Your pixel is on the map.');};
+  const share=async()=>{const s=statuses.find(x=>x.id===mine?.status);const message=`I added my pixel to One Pixel, One Job. ${s?.label||''}${mine?.role?` · ${mine.role}`:''}${mine?.country?` · ${mine.country}`:''}\nAdd yours: ${location.href}`;try{if(navigator.share)await navigator.share({title:'One Pixel, One Job',text:message,url:location.href});else{await navigator.clipboard.writeText(message);setToast('Share text copied.');}}catch(e){if(e.name!=='AbortError')setToast('Could not share right now.');}};
+  const copyLink=async()=>{try{await navigator.clipboard.writeText(location.href);setToast('Link copied.');}catch{setToast('Copy is not available.');}};
+  const inspect=index=>{setSelectedIndex(index);};
+  const selected=selectedIndex===null?null:pixels[selectedIndex];
+  const selectedStatus=statuses.find(s=>s.id===selected?.status);
   const myStatus=statuses.find(s=>s.id===mine?.status);
-  const handleHover=info=>setHover(info);
+  const topRoles=Object.entries(entries.reduce((acc,p)=>{if(p.role)acc[p.role]=(acc[p.role]||0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,4);
   return <main className="page">
     <header className="topbar"><a className="wordmark" href="#top">onepixel<span>.</span></a><button className="about-link" onClick={()=>setShowAbout(true)}>what is this?</button></header>
     <section className="hero" id="top">
-      <div className="eyebrow"><span className="live-dot"/> A tiny experiment about work</div>
-      <h1>one pixel.<br/><span>one job.</span></h1>
-      <p className="intro">A little corner of the internet for everyone at work,<br className="desktop"/> looking for work, or figuring out what’s next.</p>
+      <div className="eyebrow"><span className="live-dot"/> A snapshot of work around the world</div>
+      <h1>the world’s work.<br/><span>one pixel at a time.</span></h1>
+      <p className="intro">See who’s working, searching, freelancing, studying, or building something.<br className="desktop"/> Add your pixel. Explore the people behind the numbers.</p>
       <div className="board-wrap">
-        <div className="board-head"><span>THE WORLD AT WORK</span><span>{total.toLocaleString()} PIXELS PLACED</span></div>
-        <div className="map-stage" onMouseLeave={()=>setHover(null)}>
-          <WorldMap pixels={pixels} onHover={handleHover} onLeave={()=>setHover(null)}/>
-          {hover&&<div className="pixel-tooltip" style={{left:`clamp(8px, ${hover.clientX}px, calc(100% - 205px))`,top:`clamp(8px, ${hover.clientY}px, calc(100% - 90px))`}}>
-            {hover.entry?<><b><i style={{background:hover.status?.color}}/>{hover.status?.label}</b><span>{[hover.entry.role,hover.entry.country].filter(Boolean).join(' · ')||'A person in the world of work'}</span></>:<><b>Open pixel</b><span>Everyone gets one.</span></>}
-          </div>}
-        </div>
-        <div className="legend">{statuses.map(s=><span key={s.id}><i style={{background:s.color}}/>{s.label}</span>)}</div>
-        <p className="map-hint">Hover over a pixel to see its story.</p>
+        <div className="board-head"><span>GLOBAL WORK MAP</span><span>{stats.total.toLocaleString()} PEOPLE ON THE MAP</span></div>
+        <div className="map-stage"><WorldMap pixels={pixels} onInspect={inspect} selectedIndex={selectedIndex} filter={filter}/></div>
+        <div className="legend">{statuses.map(s=><button key={s.id} className={filter===s.id?'legend-active':''} onClick={()=>setFilter(filter===s.id?'all':s.id)}><i style={{background:s.color}}/>{s.label}</button>)}</div>
+        <p className="map-hint">{selected?selected.sample?'Preview pixel — add yours to make the map yours.':selectedStatus?.label+' · '+[selected.role,selected.country].filter(Boolean).join(' · '):'Select a pixel to inspect it. Select a status above to filter the map.'}</p>
       </div>
-      <div className="action-area">
-        {mine?<div className="your-pixel"><div className="success-line"><Check size={15}/> YOUR PIXEL IS ON THE MAP</div><div className="result"><span className="result-swatch" style={{background:myStatus?.color}}/><div><strong>{myStatus?.label}</strong><small>{[mine.role,mine.country].filter(Boolean).join(' · ')||'One of the people behind this map'}</small></div></div><div className="result-actions"><button className="primary" onClick={share}>Share your pixel <ArrowUpRight size={16}/></button><button className="secondary" onClick={copyLink}><Copy size={15}/> Copy link</button></div></div>:<><button className="primary contribute" onClick={()=>setShowForm(true)}>add your pixel <ArrowUpRight size={17}/></button><p className="no-account">No signup. No resume. Just one pixel.</p></>}
-      </div>
+      <div className="action-area">{mine?<div className="your-pixel"><div className="success-line"><Check size={15}/> YOUR PIXEL IS ON THE MAP</div><div className="result"><span className="result-swatch" style={{background:myStatus?.color}}/><div><strong>{myStatus?.label}</strong><small>{[mine.role,mine.country].filter(Boolean).join(' · ')||'Your place on the map'}</small></div></div><div className="result-actions"><button className="primary" onClick={share}>Share your pixel <ArrowUpRight size={16}/></button><button className="secondary" onClick={copyLink}><Copy size={15}/> Copy link</button></div></div>:<><button className="primary contribute" onClick={()=>setShowForm(true)}>add your pixel <ArrowUpRight size={17}/></button><p className="no-account">No signup. No resume. Just one pixel.</p></>}</div>
     </section>
-    <footer><span>ONE PIXEL, ONE JOB</span><span>Made for the people behind the numbers.</span></footer>
-    {showForm&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowForm(false)}><section className="modal"><button className="close" onClick={()=>setShowForm(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">YOUR TURN</div><h2>What’s your work story?</h2><p className="modal-copy">Choose the color that feels right. The details are optional.</p><div className="status-list">{statuses.map(s=><button key={s.id} className={`status-option ${status===s.id?'selected':''}`} onClick={()=>setStatus(s.id)}><i style={{background:s.color}}/><span><b>{s.label}</b><small>{s.note}</small></span>{status===s.id&&<Check size={17}/>}</button>)}</div><label className="field-label">COUNTRY <span>OPTIONAL</span></label><input value={country} onChange={e=>setCountry(e.target.value)} placeholder="e.g. India" maxLength={40}/><label className="field-label">WHAT DO YOU DO? <span>OPTIONAL</span></label><input value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. Product designer" maxLength={50}/><p className="privacy-note">Your country and role are visible when someone hovers over your pixel. Keep them general if you prefer.</p><button className="primary modal-submit" onClick={addPixel}>place my pixel <ArrowUpRight size={17}/></button></section></div>}
-    {showAbout&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowAbout(false)}><section className="modal about-modal"><button className="close" onClick={()=>setShowAbout(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">A SMALL INTERNET EXPERIMENT</div><h2>Everyone has a place in the picture.</h2><p className="modal-copy">One Pixel, One Job is a world map made of tiny pixels. Pick the color that represents your work life and add one pixel. That’s it.</p><p className="modal-copy">There are no profiles, no applications, and no competition. Just a snapshot of people and where they are right now.</p><button className="primary modal-submit" onClick={()=>{setShowAbout(false);if(!mine)setShowForm(true);}}>add your pixel <ArrowUpRight size={17}/></button></section></div>}
+    <section className="insights">
+      <div className="section-heading"><div><span className="eyebrow-left">THE COMMUNITY</span><h2>A little more than a map.</h2></div><span className="local-note">Live snapshot · {stats.total} contributions</span></div>
+      <div className="stat-grid"><article className="stat-card"><Users/><strong>{stats.total.toLocaleString()}</strong><span>People represented</span></article><article className="stat-card"><Globe2/><strong>{stats.countries}</strong><span>Countries shared</span></article><article className="stat-card"><BriefcaseBusiness/><strong>{stats.roles}</strong><span>Different roles shared</span></article></div>
+      <div className="explore-panel"><div className="explore-head"><div><h3>Explore people on the map</h3><p>Filter by work status or search a role or country.</p></div><div className="search-box"><Search size={15}/><input aria-label="Search roles or countries" placeholder="e.g. designer, India" value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
+        <div className="filter-row"><button className={filter==='all'?'filter-chip active':'filter-chip'} onClick={()=>setFilter('all')}>Everyone <b>{stats.total}</b></button>{statuses.map(s=><button key={s.id} className={filter===s.id?'filter-chip active':'filter-chip'} onClick={()=>setFilter(filter===s.id?'all':s.id)}><i style={{background:s.color}}/>{s.label}<b>{stats.counts[s.id]}</b></button>)}</div>
+        <div className="people-list">{visibleEntries.slice(0,8).map(p=>{const s=statuses.find(x=>x.id===p.status);return <div className="person-row" key={p.index}><i style={{background:s?.color}}/><div><strong>{p.role||s?.label||'Community member'}</strong><small>{[s?.label,p.country].filter(Boolean).join(' · ')}</small></div><span>pixel #{p.index+1}</span></div>;})}{visibleEntries.length===0&&<p className="empty-state">No matching pixels yet. Try another search or status.</p>}{visibleEntries.length>8&&<p className="list-foot">Showing 8 of {visibleEntries.length} matching pixels.</p>}</div>
+      </div>
+      {topRoles.length>0&&<div className="role-strip"><span>ROLES SHARED</span>{topRoles.map(([name,count])=><span className="role-pill" key={name}>{name} <b>{count}</b></span>)}</div>}
+      <p className="data-note">This version saves contributions in this browser only. A shared database is needed before these numbers represent the global community.</p>
+    </section>
+    <footer><span>ONE PIXEL, ONE JOB</span><span>For everyone figuring out work.</span></footer>
+    {showForm&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowForm(false)}><section className="modal"><button className="close" onClick={()=>setShowForm(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">YOUR TURN</div><h2>Where are you in your work life?</h2><p className="modal-copy">Choose the status that feels right. Your role and country help make the snapshot more useful.</p><div className="status-list">{statuses.map(s=><button key={s.id} className={`status-option ${status===s.id?'selected':''}`} onClick={()=>setStatus(s.id)}><i style={{background:s.color}}/><span><b>{s.label}</b><small>{s.note}</small></span>{status===s.id&&<Check size={17}/>}</button>)}</div><label className="field-label">COUNTRY <span>OPTIONAL</span></label><input value={country} onChange={e=>setCountry(e.target.value)} placeholder="e.g. India" maxLength={40}/><label className="field-label">ROLE OR PROFESSION <span>OPTIONAL</span></label><input value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. Frontend developer" maxLength={50}/><p className="privacy-note">No name, email, or resume. Your status, country, and role are visible to visitors.</p><button className="primary modal-submit" onClick={addPixel}>place my pixel <ArrowUpRight size={17}/></button></section></div>}
+    {showAbout&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowAbout(false)}><section className="modal about-modal"><button className="close" onClick={()=>setShowAbout(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">A SMALL INTERNET EXPERIMENT</div><h2>The world’s work story, told by people.</h2><p className="modal-copy">Each pixel represents one person and their current work situation. Explore the map, filter by status, and discover the roles people share.</p><p className="modal-copy">No profiles, applications, or resumes. Just an anonymous snapshot of work life.</p><button className="primary modal-submit" onClick={()=>{setShowAbout(false);if(!mine)setShowForm(true);}}>add your pixel <ArrowUpRight size={17}/></button></section></div>}
     {toast&&<div className="toast">{toast}</div>}
   </main>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
-
