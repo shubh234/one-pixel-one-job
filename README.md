@@ -13,7 +13,7 @@ Open the local URL printed by Vite (usually http://localhost:5173).
 
 ## Included
 
-- Pixelated world map with selectable pixels
+- Pixelated world map generated from Natural Earth country geometry, with selectable pixels
 - Six work statuses: employed, freelancing, looking for work, student, building something, and in between
 - Filter the map by work status
 - Community snapshot with contribution, country, and role counts
