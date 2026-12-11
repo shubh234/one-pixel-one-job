@@ -73,3 +73,5 @@
 .pixel-hover-card span b{color:#27231e}
 .pixel-hover-card small{font-size:9px;color:#777064;margin-top:3px}
 @media(hover:none){.pixel-hover-card{display:none}}
+
+.country-help{font-size:10px;line-height:1.45;color:#827c72;margin:6px 0 0}
