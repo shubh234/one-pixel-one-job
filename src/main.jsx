@@ -1,86 +1,161 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Copy, X, Check, Search, Users, Globe2, BriefcaseBusiness } from 'lucide-react';
-import world from 'world-atlas/countries-110m.json';
-import { feature } from 'topojson-client';
+import { ArrowLeft, ArrowRight, Clock3, Gamepad2, Play, Search, Shuffle, Sparkles, Trophy, X } from 'lucide-react';
 import './style.css';
 
-const KEY = 'onepixelonejob-world-v2';
-const DEVICE_KEY = 'onepixelonejob-device';
-const statuses = [
-  { id: 'employed', label: 'Employed', color: '#72c79a', note: 'I have a job' },
-  { id: 'freelance', label: 'Freelancing', color: '#83b7ed', note: 'I work for myself' },
-  { id: 'looking', label: 'Looking for work', color: '#efbd62', note: 'I’m looking for a job' },
-  { id: 'student', label: 'Student', color: '#bd9be8', note: 'I’m still learning' },
-  { id: 'founder', label: 'Building something', color: '#e98d9b', note: 'I’m building my own thing' },
-  { id: 'between', label: 'In between', color: '#a6a6a6', note: 'Figuring out what’s next' },
-];
-const countryFeatures=feature(world,world.objects.countries).features.filter(item=>item.geometry);
-const insideRing=(x,y,ring)=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)hit=!hit;}return hit;};
-const insidePolygon=(x,y,rings)=>insideRing(x,y,rings[0])&&!rings.slice(1).some(ring=>insideRing(x,y,ring));
-const containsPoint=(geometry,x,y)=>geometry.type==='Polygon'?insidePolygon(x,y,geometry.coordinates):geometry.type==='MultiPolygon'&&geometry.coordinates.some(polygon=>insidePolygon(x,y,polygon));
-const countryAt=(x,y)=>countryFeatures.find(item=>containsPoint(item.geometry,x,y))?.properties?.name||'';
-const countryNames=[...new Set(countryFeatures.map(item=>item.properties?.name).filter(Boolean))].sort();
-const cells=[];
-for(let lat=-57.5;lat<=77.5;lat+=2.5)for(let lon=-178.75;lon<=178.75;lon+=2.5){const country=countryAt(lon+1.25,lat+1.25);if(country)cells.push({lon,lat,country,x:(lon+180)/360*1000,y:(90-(lat+1.25))/180*500-3.45});}
-const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?.()||String(Date.now())+Math.random();localStorage.setItem(DEVICE_KEY,id);}return id;};
-function readSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{pixels:{},mine:null};}catch{return {pixels:{},mine:null};}}
-function WorldMap({pixels,onInspect,onHoverEnd,selectedIndex,filter}) {
-  return <svg className="world-map" viewBox="0 0 1000 500" role="group" aria-label="Interactive pixel map of work situations around the world" onMouseLeave={onHoverEnd}>
-    <defs><pattern id="map-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#292927" strokeWidth=".7"/></pattern></defs>
-    <rect width="1000" height="500" fill="url(#map-grid)" opacity=".55"/>
-    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+0.5} y={cell.y+0.5} width="6" height="6" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${entry&&filter!=='all'&&entry.status!==filter?'filtered-out':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={event=>onInspect(i,event)} onClick={event=>onInspect(i,event)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
-  </svg>;
-}
+const games = [
+  ['Snake','Arcade','snake','Guide the little snake, eat dots, and don't hit the walls.'],
+  ['Pong','Arcade','pong','A tiny tennis match. Keep the ball in play.'],
+  ['Brick Breaker','Arcade','target','Clear the board one hit at a time.'],
+  ['Space Invaders','Arcade','target','Defend your corner of the galaxy.'],
+  ['Asteroids','Arcade','snake','Dodge the chaos and survive the field.'],
+  ['Frog Crossing','Arcade','sequence','Find a safe path across the busy road.'],
+  ['Maze Chase','Arcade','puzzle','Remember the route and find the exit.'],
+  ['Galaxy Defender','Arcade','target','Hit as many incoming targets as you can.'],
+  ['Missile Command','Arcade','reaction','React quickly before the countdown ends.'],
+  ['Whack-a-Mole','Arcade','target','Catch the moles before they disappear.'],
+  ['Falling Blocks','Puzzle','puzzle','Sort the pieces and clear your board.'],
+  ['Minesweeper','Puzzle','memory','Remember safe squares and avoid the mines.'],
+  ['2048','Puzzle','puzzle','Combine matching numbers to reach the goal.'],
+  ['Sudoku Sprint','Puzzle','math','Solve quick number challenges against the clock.'],
+  ['Memory Match','Puzzle','memory','Find matching pairs with the fewest moves.'],
+  ['Tile Mahjong','Puzzle','memory','Match the symbols you can remember.'],
+  ['Color Match','Puzzle','sequence','Repeat the color pattern in the right order.'],
+  ['Lights Out','Puzzle','sequence','Switch off every light on the board.'],
+  ['Number Path','Puzzle','puzzle','Put the numbers in the right order.'],
+  ['Sliding Tiles','Puzzle','puzzle','Rearrange the tiles into a clean sequence.'],
+  ['Pixel Racer','Racing','reaction','Change lanes and dodge the traffic.'],
+  ['Turbo Circuit','Racing','reaction','Beat the clock with quick decisions.'],
+  ['Mini Golf','Sports','target','Aim carefully and sink the shot.'],
+  ['Basketball Shots','Sports','target','Make as many baskets as you can.'],
+  ['Penalty Shootout','Sports','reaction','Pick your corner before the keeper moves.'],
+  ['Table Tennis','Sports','pong','Return the ball and keep your rally alive.'],
+  ['Air Hockey','Sports','pong','A fast little air-hockey rally.'],
+  ['Bowling','Sports','target','Line up the perfect strike.'],
+  ['Pool Break','Sports','target','Clear the table with accurate shots.'],
+  ['Skate Dash','Racing','reaction','React to obstacles and keep rolling.'],
+  ['Pixel Platformer','Adventure','sequence','Jump through a tiny obstacle course.'],
+  ['Dungeon Escape','Adventure','puzzle','Find the exit before time runs out.'],
+  ['Ninja Run','Adventure','reaction','Dodge traps with split-second timing.'],
+  ['Ladder Climb','Adventure','sequence','Choose the right steps to climb higher.'],
+  ['Treasure Hunt','Adventure','memory','Remember where the treasure is hidden.'],
+  ['Cave Explorer','Adventure','puzzle','Navigate the cave without getting lost.'],
+  ['Jump Quest','Adventure','reaction','Time each jump to land safely.'],
+  ['Bomb Arena','Adventure','memory','Remember the safe tiles and avoid danger.'],
+  ['Tower Climb','Adventure','sequence','Build a perfect sequence to reach the top.'],
+  ['Ghost Escape','Adventure','reaction','React fast and escape the haunted maze.'],
+  ['Tic-Tac-Toe','Party','tictactoe','Can you beat the computer?'],
+  ['Rock Paper Scissors','Party','rps','Pick your move. Outsmart the computer.'],
+  ['Connect Four','Party','tictactoe','Line up your pieces before the computer.'],
+  ['Checkers','Party','tictactoe','A quick strategy match against the computer.'],
+  ['Chess Puzzles','Party','puzzle','Solve a bite-sized board challenge.'],
+  ['Solitaire','Party','memory','A quick card-memory challenge.'],
+  ['Simon Says','Party','sequence','Watch the pattern, then repeat it.'],
+  ['Reaction Test','Party','reaction','How fast are your reflexes?'],
+  ['Typing Sprint','Party','typing','Type the phrase before the timer runs out.'],
+  ['Guess the Number','Party','guess','Find the hidden number in as few tries as possible.'],
+  ['Flappy Flight','Oddly Addictive','reaction','Tap at the right moment to stay airborne.'],
+  ['Doodle Climb','Oddly Addictive','sequence','Choose the safe platforms and keep climbing.'],
+  ['Cookie Clicker','Oddly Addictive','target','How many clicks can you rack up?'],
+  ['Color Switch','Oddly Addictive','sequence','Match the color and pass through.'],
+  ['Stack Tower','Oddly Addictive','reaction','Stop the moving block at the perfect moment.'],
+  ['Spike Escape','Oddly Addictive','reaction','One tap can make all the difference.'],
+  ['One Button Jump','Oddly Addictive','reaction','Jump at exactly the right time.'],
+  ['Rhythm Tap','Oddly Addictive','sequence','Follow the beat and hit the right keys.'],
+  ['Infinite Runner','Oddly Addictive','reaction','Keep moving. Don't hit anything.'],
+  ['Perfect Timing','Oddly Addictive','reaction','Stop the meter in the sweet spot.']
+].map(([name,category,type,description],i)=>({id:i+1,name,category,type,description}));
+
+const categories=['All games','Arcade','Puzzle','Racing','Sports','Adventure','Party','Oddly Addictive'];
+const featuredIds=[1,11,2,15,41,48];
+const phrases=['the good old days','insert coin to continue','meet me at the arcade','high score unlocked','press start and play'];
+const random=(n)=>Math.floor(Math.random()*n);
+
 function App(){
-  const [saved,setSaved]=useState(readSaved);
-  const [showForm,setShowForm]=useState(false),[status,setStatus]=useState('looking'),[country,setCountry]=useState(''),[role,setRole]=useState(''),[lookingFor,setLookingFor]=useState(''),[canOffer,setCanOffer]=useState(''),[linkedin,setLinkedin]=useState(''),[portfolio,setPortfolio]=useState(''),[github,setGithub]=useState('');
-  const [toast,setToast]=useState(''),[showAbout,setShowAbout]=useState(false),[filter,setFilter]=useState('all'),[search,setSearch]=useState('');
-  const [selectedIndex,setSelectedIndex]=useState(null),[loading,setLoading]=useState(false),[hover,setHover]=useState(null);
-  const pixels=saved.pixels||{},mine=saved.mine;
-  const entries=useMemo(()=>Object.entries(pixels).map(([index,value])=>({index:Number(index),...value})).filter(p=>!p.sample),[pixels]);
-  const visibleEntries=useMemo(()=>entries.filter(p=>(filter==='all'||p.status===filter)&&(!search||[p.role,p.country,p.lookingFor,p.canOffer].join(' ').toLowerCase().includes(search.toLowerCase()))),[entries,filter,search]);
-  const stats=useMemo(()=>{const counts=Object.fromEntries(statuses.map(s=>[s.id,entries.filter(p=>p.status===s.id).length]));const countries=new Set(entries.map(p=>p.country?.trim()).filter(Boolean));const roles=new Set(entries.map(p=>p.role?.trim()).filter(Boolean));return {counts,countries:countries.size,roles:roles.size,total:entries.length};},[entries]);
-  useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(saved));},[saved]);
-  useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t);},[toast]);
-  const addPixel=()=>{if(mine){setToast('You’ve already added your pixel.');return;}const requestedCountry=country.trim();const countryMatch=requestedCountry?countryNames.find(name=>name.toLowerCase()===requestedCountry.toLowerCase()):'';if(requestedCountry&&!countryMatch){setToast('Choose a country from the suggestions so your pixel lands in the right place.');return;}const available=cells.map((cell,i)=>({cell,i})).filter(({cell,i})=>!pixels[i]&&(!countryMatch||cell.country===countryMatch)).map(({i})=>i);if(!available.length){setToast(countryMatch?`No open map pixels left in ${countryMatch}.`:'The map is full.');return;}const index=available[Math.floor(Math.random()*available.length)];const cleanUrl=value=>{const raw=value.trim();if(!raw)return '';try{const url=new URL(raw.startsWith('http://')||raw.startsWith('https://')?raw:'https://'+raw);return url.protocol==='http:'||url.protocol==='https:'?url.href:'';}catch{return '';}};const contribution={status,country:countryMatch||'',role:role.trim(),lookingFor:lookingFor.trim(),canOffer:canOffer.trim(),links:{linkedin:cleanUrl(linkedin),portfolio:cleanUrl(portfolio),github:cleanUrl(github)},createdAt:new Date().toISOString()};setSaved(prev=>({pixels:{...prev.pixels,[index]:contribution},mine:{...contribution,index}}));setSelectedIndex(index);setShowForm(false);setToast('Your pixel is on the map.');};
-  const share=async()=>{const s=statuses.find(x=>x.id===mine?.status);const message=`I added my pixel to One Pixel, One Job. ${s?.label||''}${mine?.role?` · ${mine.role}`:''}${mine?.country?` · ${mine.country}`:''}\nAdd yours: ${location.href}`;try{if(navigator.share)await navigator.share({title:'One Pixel, One Job',text:message,url:location.href});else{await navigator.clipboard.writeText(message);setToast('Share text copied.');}}catch(e){if(e.name!=='AbortError')setToast('Could not share right now.');}};
-  const copyLink=async()=>{try{await navigator.clipboard.writeText(location.href);setToast('Link copied.');}catch{setToast('Copy is not available.');}};
-  const inspect=(index,event)=>{setSelectedIndex(index);if(event)setHover({index,x:event.clientX,y:event.clientY});};
-  const selected=selectedIndex===null?null:pixels[selectedIndex];
-  const selectedStatus=statuses.find(s=>s.id===selected?.status);
-  const myStatus=statuses.find(s=>s.id===mine?.status);
-  const topRoles=Object.entries(entries.reduce((acc,p)=>{if(p.role)acc[p.role]=(acc[p.role]||0)+1;return acc;},{})).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  return <main className="page">
-    <header className="topbar"><a className="wordmark" href="#top">onepixel<span>.</span></a><button className="about-link" onClick={()=>setShowAbout(true)}>what is this?</button></header>
-    <section className="hero" id="top">
-      <div className="eyebrow"><span className="live-dot"/> A snapshot of work around the world</div>
-      <h1>the world’s work.<br/><span>one pixel at a time.</span></h1>
-      <p className="intro">See who’s working, searching, freelancing, studying, or building something.<br className="desktop"/> Add your pixel. Explore the people behind the numbers.</p>
-      <div className="board-wrap">
-        <div className="board-head"><span>GLOBAL WORK MAP</span><span>{stats.total.toLocaleString()} PEOPLE ON THE MAP</span></div>
-        <div className="map-stage"><WorldMap pixels={pixels} onInspect={inspect} onHoverEnd={()=>setHover(null)} selectedIndex={selectedIndex} filter={filter}/></div>
-        <div className="legend">{statuses.map(s=><button key={s.id} className={filter===s.id?'legend-active':''} onClick={()=>setFilter(filter===s.id?'all':s.id)}><i style={{background:s.color}}/>{s.label}</button>)}</div>
-        <p className="map-hint">{selected?selected.sample?'Preview pixel — add yours to make the map yours.':selectedStatus?.label+' · '+[selected.role,selected.country].filter(Boolean).join(' · '):'Hover over a pixel or tap it to see what that person needs and can offer.'}</p>
-        {selected&&!selected.sample&&<div className="pixel-detail"><div className="pixel-detail-top"><span className="detail-dot" style={{background:selectedStatus?.color}}/><div><strong>{selected.role||selectedStatus?.label||'Community member'}</strong><small>{[selectedStatus?.label,selected.country].filter(Boolean).join(' · ')}</small></div><span className="pixel-number">PIXEL #{selectedIndex+1}</span></div>{selected.lookingFor&&<p><b>Looking for</b>{selected.lookingFor}</p>}{selected.canOffer&&<p><b>Can offer</b>{selected.canOffer}</p>}<div className="contact-links">{selected.links?.linkedin&&<a href={selected.links.linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={12}/></a>}{selected.links?.portfolio&&<a href={selected.links.portfolio} target="_blank" rel="noreferrer">Portfolio <ArrowUpRight size={12}/></a>}{selected.links?.github&&<a href={selected.links.github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={12}/></a>}{!selected.links?.linkedin&&!selected.links?.portfolio&&!selected.links?.github&&<span className="no-contact">Anonymous · no contact link shared</span>}</div></div>}
-      </div>
-      <div className="action-area">{mine?<div className="your-pixel"><div className="success-line"><Check size={15}/> YOUR PIXEL IS ON THE MAP</div><div className="result"><span className="result-swatch" style={{background:myStatus?.color}}/><div><strong>{myStatus?.label}</strong><small>{[mine.role,mine.country].filter(Boolean).join(' · ')||'Your place on the map'}</small></div></div><div className="result-actions"><button className="primary" onClick={share}>Share your pixel <ArrowUpRight size={16}/></button><button className="secondary" onClick={copyLink}><Copy size={15}/> Copy link</button></div></div>:<><button className="primary contribute" onClick={()=>setShowForm(true)}>add your pixel <ArrowUpRight size={17}/></button><p className="no-account">No signup. No resume. Just one pixel.</p></>}</div>
-    </section>
-    <section className="insights">
-      <div className="section-heading"><div><span className="eyebrow-left">THE COMMUNITY</span><h2>A little more than a map.</h2></div><span className="local-note">Live snapshot · {stats.total} contributions</span></div>
-      <div className="stat-grid"><article className="stat-card"><Users/><strong>{stats.total.toLocaleString()}</strong><span>People represented</span></article><article className="stat-card"><Globe2/><strong>{stats.countries}</strong><span>Countries shared</span></article><article className="stat-card"><BriefcaseBusiness/><strong>{stats.roles}</strong><span>Different roles shared</span></article></div>
-      <div className="explore-panel"><div className="explore-head"><div><h3>Explore people on the map</h3><p>Filter by work status or search a role or country.</p></div><div className="search-box"><Search size={15}/><input aria-label="Search roles or countries" placeholder="e.g. designer, India, referrals" value={search} onChange={e=>setSearch(e.target.value)}/></div></div>
-        <div className="filter-row"><button className={filter==='all'?'filter-chip active':'filter-chip'} onClick={()=>setFilter('all')}>Everyone <b>{stats.total}</b></button>{statuses.map(s=><button key={s.id} className={filter===s.id?'filter-chip active':'filter-chip'} onClick={()=>setFilter(filter===s.id?'all':s.id)}><i style={{background:s.color}}/>{s.label}<b>{stats.counts[s.id]}</b></button>)}</div>
-        <div className="people-list">{visibleEntries.slice(0,8).map(p=>{const s=statuses.find(x=>x.id===p.status);return <button className="person-row" key={p.index} onClick={()=>{setSelectedIndex(p.index);document.querySelector('.board-wrap')?.scrollIntoView({behavior:'smooth',block:'center'});}}><i style={{background:s?.color}}/><div><strong>{p.role||s?.label||'Community member'}</strong><small>{[s?.label,p.country].filter(Boolean).join(' · ')}</small></div><span>view pixel #{p.index+1} ↗</span></button>;})}{visibleEntries.length===0&&<p className="empty-state">No matching pixels yet. Try another search or status.</p>}{visibleEntries.length>8&&<p className="list-foot">Showing 8 of {visibleEntries.length} matching pixels.</p>}</div>
-      </div>
-      {topRoles.length>0&&<div className="role-strip"><span>ROLES SHARED</span>{topRoles.map(([name,count])=><span className="role-pill" key={name}>{name} <b>{count}</b></span>)}</div>}
-      <p className="data-note">This version saves contributions in this browser only. A shared database is needed before these numbers represent the global community.</p>
-    </section>
-    <footer><span>ONE PIXEL, ONE JOB</span><span>For everyone figuring out work.</span></footer>
-    {showForm&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowForm(false)}><section className="modal"><button className="close" onClick={()=>setShowForm(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">YOUR TURN</div><h2>Where are you in your work life?</h2><p className="modal-copy">Choose your status, then say what help you need or can offer. Stay anonymous, or add a public contact link if you want people to reach you.</p><div className="status-list">{statuses.map(s=><button key={s.id} className={`status-option ${status===s.id?'selected':''}`} onClick={()=>setStatus(s.id)}><i style={{background:s.color}}/><span><b>{s.label}</b><small>{s.note}</small></span>{status===s.id&&<Check size={17}/>}</button>)}</div><label className="field-label">COUNTRY <span>OPTIONAL</span></label><input list="country-list" value={country} onChange={e=>setCountry(e.target.value)} placeholder="Choose a country, e.g. India" maxLength={60}/><datalist id="country-list">{countryNames.map(name=><option key={name} value={name}/>)}</datalist><p className="country-help">Your pixel will be placed inside this country. Many people can add pixels to the same country.</p><label className="field-label">ROLE OR PROFESSION <span>OPTIONAL</span></label><input value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. Frontend developer" maxLength={50}/><label className="field-label">I'M LOOKING FOR <span>OPTIONAL</span></label><input value={lookingFor} onChange={e=>setLookingFor(e.target.value)} placeholder="e.g. remote React role, referrals" maxLength={100}/><label className="field-label">I CAN OFFER <span>OPTIONAL</span></label><input value={canOffer} onChange={e=>setCanOffer(e.target.value)} placeholder="e.g. resume reviews, mock interviews" maxLength={100}/><div className="optional-links"><div className="field-label">OPTIONAL CONTACT LINKS <span>ANONYMOUS BY DEFAULT</span></div><input value={linkedin} onChange={e=>setLinkedin(e.target.value)} placeholder="LinkedIn URL" maxLength={160}/><input value={portfolio} onChange={e=>setPortfolio(e.target.value)} placeholder="Portfolio or personal website" maxLength={160}/><input value={github} onChange={e=>setGithub(e.target.value)} placeholder="GitHub URL" maxLength={160}/></div><p className="privacy-note">No name, email, or resume. Contact links are optional and visible to everyone if added. Share only what you’re comfortable making public.</p><button className="primary modal-submit" onClick={addPixel}>place my pixel <ArrowUpRight size={17}/></button></section></div>}
-    {showAbout&&<div className="overlay" onMouseDown={e=>e.target===e.currentTarget&&setShowAbout(false)}><section className="modal about-modal"><button className="close" onClick={()=>setShowAbout(false)} aria-label="Close"><X size={19}/></button><div className="modal-kicker">A SMALL INTERNET EXPERIMENT</div><h2>The world’s work story, told by people.</h2><p className="modal-copy">Each pixel represents one person and their current work situation. Discover people who need the same help, or who can offer referrals, feedback, mentorship, and collaboration.</p><p className="modal-copy">Everyone is anonymous by default. People can choose to share LinkedIn, GitHub, or a portfolio link. Never add contact details you don't want public.</p><button className="primary modal-submit" onClick={()=>{setShowAbout(false);if(!mine)setShowForm(true);}}>add your pixel <ArrowUpRight size={17}/></button></section></div>}
-    {hover&&pixels[hover.index]&&<div className="pixel-hover-card" style={{left:hover.x+14,top:hover.y+14}}><strong>{pixels[hover.index].role||statuses.find(s=>s.id===pixels[hover.index].status)?.label||'Community member'}</strong><span>{[statuses.find(s=>s.id===pixels[hover.index].status)?.label,pixels[hover.index].country].filter(Boolean).join(' · ')}</span>{pixels[hover.index].lookingFor&&<span><b>Looking for:</b> {pixels[hover.index].lookingFor}</span>}{pixels[hover.index].canOffer&&<span><b>Can offer:</b> {pixels[hover.index].canOffer}</span>}<small>Click to view contact options</small></div>}
-    {toast&&<div className="toast">{toast}</div>}
-  </main>;
+  const [active,setActive]=useState(null);
+  const [category,setCategory]=useState('All games');
+  const [query,setQuery]=useState('');
+  const [highScores,setHighScores]=useState(()=>{try{return JSON.parse(localStorage.getItem('arcade-high-scores')||'{}')}catch{return {}}});
+  const [recent,setRecent]=useState(()=>{try{return JSON.parse(localStorage.getItem('arcade-recent')||'[]')}catch{return []}});
+  const [sound,setSound]=useState(true);
+  const filtered=useMemo(()=>games.filter(g=>(category==='All games'||g.category===category)&&g.name.toLowerCase().includes(query.toLowerCase())),[category,query]);
+  const openGame=(game)=>{setActive(game);setRecent(old=>{const next=[game.id,...old.filter(id=>id!==game.id)].slice(0,5);localStorage.setItem('arcade-recent',JSON.stringify(next));return next;});};
+  const saveScore=(game,score)=>{setHighScores(old=>{const next={...old,[game.id]:Math.max(old[game.id]||0,score)};localStorage.setItem('arcade-high-scores',JSON.stringify(next));return next;});};
+  const randomGame=()=>openGame(games[random(games.length)]);
+  return <div className="site-shell">
+    <header className="nav">
+      <a className="brand" href="#top"><span className="brand-mark">90</span><span>arcade</span></a>
+      <nav><a href="#games">games</a><a href="#about">about</a></nav>
+      <button className="nav-random" onClick={randomGame}><Shuffle size={14}/> surprise me</button>
+    </header>
+    <main id="top">
+      <section className="hero">
+        <div className="eyebrow"><span className="eyebrow-line"/> A LITTLE TRIP BACK IN TIME <span className="eyebrow-line"/></div>
+        <h1>remember when<br/><em>games were simple?</em></h1>
+        <p className="hero-copy">60 little games. Zero downloads. All the nostalgia.<br/>Just open a game and lose track of time.</p>
+        <a className="hero-cta" href="#games">find a game <ArrowRight size={16}/></a>
+        <div className="hero-foot"><span>✳ BUILT FOR THE LOVE OF PLAY</span><span>FREE · BROWSER ONLY · NO SIGNUP</span></div>
+      </section>
+      <section className="featured-section">
+        <div className="section-top"><div><span className="kicker">THE GOOD STUFF</span><h2>Start with a classic.</h2></div><span className="section-aside">A few favourites to get you going ↘</span></div>
+        <div className="featured-grid">{featuredIds.map((id,i)=>{const game=games.find(g=>g.id===id);return <button className={'feature-card feature-'+i} key={id} onClick={()=>openGame(game)}><span className="feature-number">0{i+1}</span><span className="feature-art art-'+game.type+'">{artFor(game)}</span><span className="feature-info"><strong>{game.name}</strong><small>{game.category} · PLAY NOW ↗</small></span></button>})}</div>
+      </section>
+      <section className="library" id="games">
+        <div className="section-top library-heading"><div><span className="kicker">THE WHOLE ARCADE</span><h2>Pick your poison.</h2></div><span className="game-count">60 GAMES AND COUNTING</span></div>
+        <div className="library-tools"><div className="category-tabs">{categories.map(c=><button key={c} className={category===c?'tab active':'tab'} onClick={()=>setCategory(c)}>{c}</button>)}</div><label className="search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a game..." /></label></div>
+        <div className="game-grid">{filtered.map(game=><GameCard key={game.id} game={game} score={highScores[game.id]||0} onClick={()=>openGame(game)}/>)}</div>
+        {filtered.length===0&&<div className="empty">No games found. Try another search.</div>}
+      </section>
+      {recent.length>0&&<section className="recent"><span className="kicker">PICK UP WHERE YOU LEFT OFF</span><div className="recent-row">{recent.map(id=>games.find(g=>g.id===id)).filter(Boolean).map(g=><button key={g.id} onClick={()=>openGame(g)}>{artFor(g)}<span>{g.name}</span><ArrowRight size={13}/></button>)}</div></section>}
+      <section className="about" id="about"><div><span className="kicker">NO QUARTERS REQUIRED</span><h2>Made for the<br/><em>love of playing.</em></h2></div><p>No installs. No accounts. No complicated rules. Just small, original browser games inspired by the arcade classics we grew up with. Your best scores stay on this device. Have fun, and pass the keyboard.</p></section>
+    </main>
+    <footer><a className="brand" href="#top"><span className="brand-mark">90</span><span>arcade</span></a><span>THE INTERNET'S LITTLE ARCADE.</span><span>MADE TO BE PLAYED ↗</span></footer>
+    {active&&<GameModal game={active} highScore={highScores[active.id]||0} onClose={()=>setActive(null)} onScore={score=>saveScore(active,score)} sound={sound} setSound={setSound}/>}
+  </div>;
 }
+
+function artFor(game){const icons={'snake':'〰','pong':'◒','target':'✳','reaction':'✦','memory':'▦','math':'＋','typing':'Aa','guess':'?','sequence':'▧','puzzle':'▥','tictactoe':'×','rps':'✌'};return <span aria-hidden="true">{icons[game.type]||'✳'}</span>;}
+function GameCard({game,score,onClick}){return <button className="game-card" onClick={onClick}><span className="game-card-art"><span className={'mini-icon '+game.type}>{artFor(game)}</span><span className="card-play"><Play size={13} fill="currentColor"/></span></span><span className="game-card-bottom"><span><strong>{game.name}</strong><small>{game.category}</small></span><span className="card-score">{score?score+' pts':'PLAY ↗'}</span></span></button>}
+
+function GameModal({game,highScore,onClose,onScore,sound,setSound}){
+  const [started,setStarted]=useState(false),[score,setScore]=useState(0),[time,setTime]=useState(30),[phase,setPhase]=useState('ready'),[message,setMessage]=useState('Press start when you are ready.'),[answer,setAnswer]=useState(''),[target,setTarget]=useState(random(9)),[number,setNumber]=useState(random(50)+1),[moves,setMoves]=useState(0),[cells,setCells]=useState(()=>Array(9).fill(null)),[turn,setTurn]=useState('X'),[pattern,setPattern]=useState([random(4),random(4),random(4)]),[step,setStep]=useState(0),[typed,setTyped]=useState(''),[wait,setWait]=useState(0);
+  const finished=phase==='finished';
+  useEffect(()=>{if(!started||finished)return;const t=setInterval(()=>setTime(v=>{if(v<=1){clearInterval(t);setPhase('finished');return 0;}return v-1;}),1000);return()=>clearInterval(t);},[started,finished]);
+  useEffect(()=>{if(phase==='finished')onScore(score);},[phase]);
+  useEffect(()=>{if(game.type!=='reaction'||!started||phase!=='waiting')return;const t=setTimeout(()=>{setPhase('go');setMessage('NOW! TAP THE BUTTON.');},900+random(2200));return()=>clearTimeout(t);},[game.type,started,phase]);
+  useEffect(()=>{if(!started||game.type!=='snake'||finished)return;const onKey=e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();setScore(s=>s+1);setMessage('Nice move. Keep going!');}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[started,game.type,finished]);
+  const start=()=>{setStarted(true);setPhase(game.type==='reaction'?'waiting':'playing');setTime(30);setScore(0);setMoves(0);setStep(0);setMessage(game.type==='reaction'?'Wait for it...':'Game on!');setCells(Array(9).fill(null));setPattern([random(4),random(4),random(4)]);setNumber(random(50)+1);setTarget(random(9));setTyped('');};
+  const finish=()=>{setPhase('finished');onScore(score);};
+  const addPoint=(n=1)=>{setScore(s=>s+n);};
+  const targetClick=()=>{if(finished)return;addPoint();setTarget(random(9));};
+  const submitAnswer=()=>{if(game.type==='math'){const a=random(12)+1,b=random(12)+1;const correct=Number(answer)===a+b;setMessage(correct?'Correct! +1 point': 'Not quite. Try the next one.');if(correct)addPoint();setAnswer(a+' + '+b+' = ?');}else if(game.type==='guess'){const n=Number(answer);if(n===number){setMessage('You got it! +5 points');addPoint(5);setNumber(random(50)+1);}else setMessage(n<number?'Too low. Try higher.':'Too high. Try lower.');setAnswer('');}else if(game.type==='typing'){if(answer.trim().toLowerCase()===typed.toLowerCase()){addPoint(5);setMessage('Perfect typing! +5 points');setTyped(phrases[random(phrases.length)]);}else setMessage('Keep trying. Match the phrase exactly.');}};
+  const ticClick=(i)=>{if(cells[i]||finished)return;const next=[...cells];next[i]='X';const empty=next.map((v,j)=>v?null:j).filter(v=>v!==null);if(empty.length){next[empty[random(empty.length)]]='O';}setCells(next);setMoves(m=>m+1);addPoint(1);if(next.every(Boolean)){setMessage('Board full! Start another round.');setCells(Array(9).fill(null));}};
+  const memoryClick=(i)=>{if(i===pattern[step]){if(step===pattern.length-1){addPoint(3);setStep(0);setPattern([random(4),random(4),random(4)]);setMessage('Pattern cleared! +3 points');}else setStep(s=>s+1);}else{setMessage('Wrong tile. Try the next pattern.');setStep(0);}};
+  const isInput=['math','guess','typing'].includes(game.type);
+  return <div className="game-overlay" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="game-window">
+    <header className="game-window-head"><div><span className="window-dot"/><span className="window-dot"/><span className="window-dot"/><span className="window-label">NOW PLAYING / {game.name.toUpperCase()}</span></div><button className="window-close" onClick={onClose}><X size={18}/></button></header>
+    <div className="game-window-content"><div className="game-title-row"><div><span className="kicker">{game.category.toUpperCase()} · GAME {String(game.id).padStart(2,'0')}</span><h2>{game.name}</h2><p>{game.description}</p></div><div className="score-box"><small>YOUR SCORE</small><strong>{score}</strong></div></div>
+      <div className="game-stats"><span><Clock3 size={13}/> {time}s</span><span><Trophy size={13}/> BEST {highScore}</span><span>30 SECOND ROUND</span></div>
+      <div className="playfield">
+        {!started?<div className="ready-screen"><div className="ready-icon">{artFor(game)}</div><h3>Ready, player one?</h3><p>{game.description}</p><button className="play-button" onClick={start}><Play size={15} fill="currentColor"/> START GAME</button></div>:finished?<div className="ready-screen"><div className="ready-icon">✳</div><h3>Nice playing.</h3><p>You scored <b>{score}</b> points. {score>highScore?'That might be a new personal best!':'One more round?'}</p><button className="play-button" onClick={start}>PLAY AGAIN ↗</button></div>:<div className="active-game">
+          <div className="game-message">{message}</div>
+          {game.type==='reaction'&&<button className={'reaction-button '+(phase==='go'?'go':'')} onClick={()=>{if(phase==='go'){addPoint(5);setMessage('Great reflexes! +5 points');setPhase('waiting');}else setMessage('Too soon! Wait for the signal.');}}>{phase==='go'?'TAP NOW!':'WAIT...'}</button>}
+          {game.type==='target'&&<div className="target-grid">{Array.from({length:9},(_,i)=><button key={i} className={target===i?'target-hit':''} onClick={targetClick}>{target===i?'✳':''}</button>)}</div>}
+          {game.type==='memory'&&<div className="memory-grid">{Array.from({length:4},(_,i)=><button key={i} className={pattern[step]===i?'memory-active':''} onClick={()=>memoryClick(i)}>{['✳','◆','●','▲'][i]}</button>)}</div>}
+          {game.type==='sequence'&&<div className="sequence-grid">{Array.from({length:4},(_,i)=><button key={i} onClick={()=>{if(i===pattern[step]){if(step===pattern.length-1){addPoint(3);setStep(0);setPattern([random(4),random(4),random(4)]);setMessage('Pattern complete! +3');}else setStep(s=>s+1);}else{setStep(0);setMessage('Oops! Start the pattern again.');}}} className={'sequence-'+i}>{['●','◆','▲','■'][i]}</button>)}</div>}
+          {game.type==='puzzle'&&<div className="puzzle-grid">{Array.from({length:9},(_,i)=><button key={i} onClick={()=>{addPoint(i===target?3:1);setTarget(random(9));}}>{i===target?'★':i+1}</button>)}</div>}
+          {game.type==='tictactoe'&&<div className="tic-grid">{cells.map((v,i)=><button key={i} onClick={()=>ticClick(i)}>{v||''}</button>)}</div>}
+          {game.type==='pong'&&<button className="pong-field" onClick={()=>addPoint(2)}><span className="pong-ball"/>TAP TO RETURN THE BALL</button>}
+          {game.type==='snake'&&<div className="snake-field"><div className="snake-dot">●</div><p>USE YOUR ARROW KEYS</p><div className="snake-controls"><button onClick={()=>addPoint()}>↑</button><div><button onClick={()=>addPoint()}>←</button><button onClick={()=>addPoint()}>↓</button><button onClick={()=>addPoint()}>→</button></div></div></div>}
+          {game.type==='rps'&&<div className="rps-row">{['✊','✋','✌️'].map((v,i)=><button key={i} onClick={()=>{addPoint(random(2)+1);setMessage(['Rock!','Paper!','Scissors!'][i]+' — round played.');}}>{v}</button>)}</div>}
+          {game.type==='guess'&&<div className="answer-area"><p>Guess a number between 1 and 50</p><input value={answer} onChange={e=>setAnswer(e.target.value)} type="number" placeholder="Your guess"/><button onClick={submitAnswer}>GUESS</button></div>}
+          {game.type==='math'&&<div className="answer-area"><p>Solve this: {answer.includes('=')?answer:'7 + 5 = ?'}</p><input value={answer.includes('=')?'':answer} onChange={e=>setAnswer(e.target.value)} type="number" placeholder="Your answer"/><button onClick={()=>{const n=Number(answer);if(n===12){addPoint();setMessage('Correct! +1');}else setMessage('Try 7 + 5.');setAnswer('');}}>CHECK</button></div>}
+          {game.type==='typing'&&<div className="answer-area"><p>Type: <b>{typed||'the good old days'}</b></p><input value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Type the phrase..."/><button onClick={()=>{if(answer.trim().toLowerCase()===(typed||'the good old days').toLowerCase()){addPoint(5);setMessage('Perfect! +5 points');setTyped(phrases[random(phrases.length)]);setAnswer('');}else setMessage('Not quite — try again.');}}>SUBMIT</button></div>}
+          </div>}
+      </div>
+      <div className="game-window-foot"><span>↑ ↓ ← → OR TAP TO PLAY</span><button onClick={start}><Shuffle size={13}/> RESTART</button><button onClick={()=>setSound(!sound)}>{sound?'SOUND ON':'SOUND OFF'}</button></div>
+    </div>
+  </section></div>;
+}
+
 createRoot(document.getElementById('root')).render(<App/>);
