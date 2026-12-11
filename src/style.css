@@ -44,3 +44,32 @@
 .role-pill b{color:#d6b77e;margin-left:4px}
 .data-note{font-size:10px;line-height:1.5;color:#77736d;margin:15px 0 0}
 @media(max-width:700px){.section-heading{align-items:start;flex-direction:column;gap:7px}.section-heading h2{font-size:25px}.stat-grid{gap:6px}.stat-card{padding:12px 9px;grid-template-columns:1fr;gap:5px}.stat-card svg{grid-row:auto}.stat-card strong{font-size:21px}.stat-card span{font-size:9px}.explore-panel{padding:13px}.explore-head{align-items:stretch;flex-direction:column}.search-box{width:100%}.filter-chip{font-size:8px;padding:6px 7px}.person-row>span{font-size:8px}.local-note{font-size:9px}}
+
+/* Anonymous help requests and optional contact links */
+.pixel-detail{margin:14px auto 0;max-width:540px;text-align:left;padding:13px 15px;background:#201f1c;border:1px solid #454036;border-radius:8px;line-height:1.45}
+.pixel-detail-top{display:flex;align-items:center;gap:9px}
+.detail-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.pixel-detail-top div{flex:1;min-width:0}
+.pixel-detail-top strong,.pixel-detail-top small{display:block}
+.pixel-detail-top strong{font-size:12px}
+.pixel-detail-top small{font-size:10px;color:#9b958b;margin-top:2px}
+.pixel-number{font:9px 'DM Mono',monospace;color:#77736d}
+.pixel-detail p{font-size:11px;color:#c8c1b6;margin:12px 0 0}
+.pixel-detail p b{display:block;font:9px 'DM Mono',monospace;letter-spacing:.07em;color:#d6b77e;text-transform:uppercase;margin-bottom:3px}
+.contact-links{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.contact-links a{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:#171614;background:#e8dfd1;border-radius:4px;padding:6px 9px;font-size:10px;font-weight:700}
+.contact-links a:hover{background:#fff}
+.no-contact{font-size:10px;color:#77736d}
+.person-row{width:100%;text-align:left;color:inherit;background:transparent;border:0;font-family:inherit;cursor:pointer}
+.person-row:hover{background:#20201e}
+.optional-links{display:grid;gap:7px;margin-top:17px}
+.optional-links .field-label{margin:0 0 1px}
+.optional-links input{height:38px}
+@media(max-width:700px){.pixel-detail{padding:11px}.pixel-number{font-size:8px}.contact-links a{font-size:9px}}
+
+.pixel-hover-card{position:fixed;z-index:7;pointer-events:none;max-width:230px;min-width:170px;padding:10px 12px;background:#e8dfd1;color:#171614;border:1px solid #fff2;border-radius:7px;box-shadow:0 8px 28px #0009;display:grid;gap:4px;line-height:1.35}
+.pixel-hover-card strong{font-size:11px}
+.pixel-hover-card span{font-size:10px;color:#5d584f;white-space:normal}
+.pixel-hover-card span b{color:#27231e}
+.pixel-hover-card small{font-size:9px;color:#777064;margin-top:3px}
+@media(hover:none){.pixel-hover-card{display:none}}

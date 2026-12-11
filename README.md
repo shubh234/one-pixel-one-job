@@ -13,12 +13,13 @@ Open the local URL printed by Vite (usually http://localhost:5173).
 
 ## Included
 
-- Pixelated world map with selectable pixels
+- Pixelated world map generated from Natural Earth country geometry, with selectable pixels
 - Six work statuses: employed, freelancing, looking for work, student, building something, and in between
 - Filter the map by work status
 - Community snapshot with contribution, country, and role counts
 - Search contributions by role or country
-- Browse a short list of anonymous contributions and commonly shared roles
+- Browse anonymous contributions, including what people need and can offer
+- Optional public LinkedIn, portfolio, and GitHub links; anonymous by default
 - One contribution per browser, stored in localStorage
 - Shareable contribution message and copy-link action
 - Responsive layout
