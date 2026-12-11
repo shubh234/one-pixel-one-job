@@ -4,8 +4,7 @@ import { ArrowLeft, ArrowRight, Clock3, Gamepad2, Play, Search, Shuffle, Sparkle
 import './style.css';
 
 const games = [
-  ['Snake','Arcade','snake','Guide the little snake, eat dots, and don't hit the walls.'],
-  ['Pong','Arcade','pong','A tiny tennis match. Keep the ball in play.'],
+['Snake', 'Arcade', 'snake', "Guide the little snake, eat dots, and don't hit the walls."],  ['Pong','Arcade','pong','A tiny tennis match. Keep the ball in play.'],
   ['Brick Breaker','Arcade','target','Clear the board one hit at a time.'],
   ['Space Invaders','Arcade','target','Defend your corner of the galaxy.'],
   ['Asteroids','Arcade','snake','Dodge the chaos and survive the field.'],
@@ -62,8 +61,8 @@ const games = [
   ['Spike Escape','Oddly Addictive','reaction','One tap can make all the difference.'],
   ['One Button Jump','Oddly Addictive','reaction','Jump at exactly the right time.'],
   ['Rhythm Tap','Oddly Addictive','sequence','Follow the beat and hit the right keys.'],
-  ['Infinite Runner','Oddly Addictive','reaction','Keep moving. Don't hit anything.'],
-  ['Perfect Timing','Oddly Addictive','reaction','Stop the meter in the sweet spot.']
+  ['Infinite Runner','Oddly Addictive','reaction',"Keep moving. Don't hit anything."],
+  ['Perfect Timing','Oddly Addictive','reaction',"Stop the meter in the sweet spot."]
 ].map(([name,category,type,description],i)=>({id:i+1,name,category,type,description}));
 
 const categories=['All games','Arcade','Puzzle','Racing','Sports','Adventure','Party','Oddly Addictive'];
