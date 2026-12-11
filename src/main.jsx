@@ -28,11 +28,11 @@ const cells=[];
 for(let lat=-57;lat<=77;lat+=5)for(let lon=-177;lon<=177;lon+=5)if(land.some(p=>inside(lon+2.5,lat+2.5,p)))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+2.5))/180*500});
 const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?.()||String(Date.now())+Math.random();localStorage.setItem(DEVICE_KEY,id);}return id;};
 function readSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{pixels:{},mine:null};}catch{return {pixels:{},mine:null};}}
-function WorldMap({pixels,onInspect,selectedIndex}) {
+function WorldMap({pixels,onInspect,selectedIndex,filter}) {
   return <svg className="world-map" viewBox="0 0 1000 500" role="group" aria-label="Interactive pixel map of work situations around the world">
     <defs><pattern id="map-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#292927" strokeWidth=".7"/></pattern></defs>
     <rect width="1000" height="500" fill="url(#map-grid)" opacity=".55"/>
-    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+1} y={cell.y+1} width="5.2" height="5.2" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={()=>onInspect(i)} onClick={()=>onInspect(i)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
+    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+1} y={cell.y+1} width="5.2" height="5.2" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${entry&&filter!=='all'&&entry.status!==filter?'filtered-out':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={()=>onInspect(i)} onClick={()=>onInspect(i)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
   </svg>;
 }
 function App(){
@@ -62,7 +62,7 @@ function App(){
       <p className="intro">See who’s working, searching, freelancing, studying, or building something.<br className="desktop"/> Add your pixel. Explore the people behind the numbers.</p>
       <div className="board-wrap">
         <div className="board-head"><span>GLOBAL WORK MAP</span><span>{stats.total.toLocaleString()} PEOPLE ON THE MAP</span></div>
-        <div className="map-stage"><WorldMap pixels={pixels} onInspect={inspect} selectedIndex={selectedIndex}/></div>
+        <div className="map-stage"><WorldMap pixels={pixels} onInspect={inspect} selectedIndex={selectedIndex} filter={filter}/></div>
         <div className="legend">{statuses.map(s=><button key={s.id} className={filter===s.id?'legend-active':''} onClick={()=>setFilter(filter===s.id?'all':s.id)}><i style={{background:s.color}}/>{s.label}</button>)}</div>
         <p className="map-hint">{selected?selected.sample?'Preview pixel — add yours to make the map yours.':selectedStatus?.label+' · '+[selected.role,selected.country].filter(Boolean).join(' · '):'Select a pixel to inspect it. Select a status above to filter the map.'}</p>
       </div>
