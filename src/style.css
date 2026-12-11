@@ -66,3 +66,10 @@
 .optional-links .field-label{margin:0 0 1px}
 .optional-links input{height:38px}
 @media(max-width:700px){.pixel-detail{padding:11px}.pixel-number{font-size:8px}.contact-links a{font-size:9px}}
+
+.pixel-hover-card{position:fixed;z-index:7;pointer-events:none;max-width:230px;min-width:170px;padding:10px 12px;background:#e8dfd1;color:#171614;border:1px solid #fff2;border-radius:7px;box-shadow:0 8px 28px #0009;display:grid;gap:4px;line-height:1.35}
+.pixel-hover-card strong{font-size:11px}
+.pixel-hover-card span{font-size:10px;color:#5d584f;white-space:normal}
+.pixel-hover-card span b{color:#27231e}
+.pixel-hover-card small{font-size:9px;color:#777064;margin-top:3px}
+@media(hover:none){.pixel-hover-card{display:none}}
