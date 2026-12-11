@@ -1,6 +1,6 @@
 # One Pixel, One Job
 
-A no-login experiment: a world map made from tiny pixels. Add one pixel to represent your current work situation.
+A tiny interactive snapshot of people's work lives. Add one anonymous pixel, then explore the work statuses, roles, and countries represented on the map.
 
 ## Run locally
 
@@ -13,14 +13,18 @@ Open the local URL printed by Vite (usually http://localhost:5173).
 
 ## Included
 
-- Pixelated world map with simplified continent outlines
-- Hover a pixel to inspect its work status and optional country / role
-- Six employment-status colors
-- One contribution per browser using localStorage
-- Optional country and profession fields
-- Share / copy-link actions
+- Pixelated world map with selectable pixels
+- Six work statuses: employed, freelancing, looking for work, student, building something, and in between
+- Filter the map by work status
+- Community snapshot with contribution, country, and role counts
+- Search contributions by role or country
+- Browse a short list of anonymous contributions and commonly shared roles
+- One contribution per browser, stored in localStorage
+- Shareable contribution message and copy-link action
 - Responsive layout
 
 ## Important MVP limitation
 
-This is still a local prototype. Pixels are stored in each visitor's browser, so visitors on different devices do **not** see one another's contributions. The map includes a small set of sample pixels for visual context. To make it genuinely global, connect a backend such as Supabase and enforce one contribution per anonymous browser token server-side.
+Contributions are currently stored in each visitor's browser. This means the map, statistics, and community list are local to that browser; visitors on other devices do not see them. The counts are real for the current browser, not global employment statistics. Do not present them as a representative survey.
+
+To make this a genuinely shared global community, connect a shared database (for example Supabase), add server-side duplicate prevention, and load public contributions from that database. The current MVP intentionally does not fabricate global numbers or sample contributions.
