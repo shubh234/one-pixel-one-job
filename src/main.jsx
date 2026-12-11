@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, Copy, X, Check, Search, Users, Globe2, BriefcaseBusiness } from 'lucide-react';
+import world from 'world-atlas/countries-110m.json';
+import { feature } from 'topojson-client';
 import './style.css';
 
 const KEY = 'onepixelonejob-world-v2';
@@ -13,26 +15,19 @@ const statuses = [
   { id: 'founder', label: 'Building something', color: '#e98d9b', note: 'I’m building my own thing' },
   { id: 'between', label: 'In between', color: '#a6a6a6', note: 'Figuring out what’s next' },
 ];
-const land = [
-  [[-168,70],[-150,72],[-132,62],[-124,50],[-117,32],[-106,23],[-98,17],[-84,9],[-77,8],[-80,25],[-97,28],[-105,48],[-124,55],[-130,70]],
-  [[-52,60],[-42,82],[-20,78],[-28,60]], [[-81,12],[-68,10],[-50,-2],[-44,-20],[-54,-35],[-70,-55],[-78,-35],[-82,-5]],
-  [[-11,72],[10,71],[32,60],[48,52],[42,38],[27,35],[12,44],[-5,48],[-11,60]],
-  [[-18,36],[10,38],[34,31],[48,12],[40,-12],[30,-34],[17,-35],[2,-25],[-10,5],[-17,20]],
-  [[30,70],[60,72],[90,68],[120,60],[145,55],[165,48],[155,35],[135,30],[122,18],[108,8],[95,8],[80,22],[65,25],[52,40],[40,48]],
-  [[43,12],[52,12],[51,-12],[44,-25],[39,-18]], [[112,-11],[132,-10],[153,-25],[146,-40],[126,-44],[114,-30]],
-  [[-8,58],[2,59],[0,51],[-6,50]], [[95,5],[120,8],[128,-4],[115,-10],[104,-5]], [[130,32],[143,44],[146,38],[137,30]],
-  [[-180,-72],[-120,-72],[-60,-72],[0,-72],[60,-72],[120,-72],[180,-72],[180,-90],[-180,-90]]
-];
-const inside = (x,y,poly) => { let hit=false; for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)hit=!hit;}return hit; };
+const landFeatures=feature(world,world.objects.countries).features.map(item=>item.geometry).filter(Boolean);
+const insideRing=(x,y,ring)=>{let hit=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>y)!==(yj>y))&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)hit=!hit;}return hit;};
+const insidePolygon=(x,y,rings)=>insideRing(x,y,rings[0])&&!rings.slice(1).some(ring=>insideRing(x,y,ring));
+const isLand=(x,y)=>landFeatures.some(geometry=>geometry.type==='Polygon'?insidePolygon(x,y,geometry.coordinates):geometry.type==='MultiPolygon'&&geometry.coordinates.some(polygon=>insidePolygon(x,y,polygon)));
 const cells=[];
-for(let lat=-57;lat<=77;lat+=5)for(let lon=-177;lon<=177;lon+=5)if(land.some(p=>inside(lon+2.5,lat+2.5,p)))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+2.5))/180*500});
+for(let lat=-57.5;lat<=77.5;lat+=2.5)for(let lon=-178.75;lon<=178.75;lon+=2.5)if(isLand(lon+1.25,lat+1.25))cells.push({lon,lat,x:(lon+180)/360*1000,y:(90-(lat+1.25))/180*500});
 const getDeviceId=()=>{let id=localStorage.getItem(DEVICE_KEY);if(!id){id=crypto.randomUUID?.()||String(Date.now())+Math.random();localStorage.setItem(DEVICE_KEY,id);}return id;};
 function readSaved(){try{return JSON.parse(localStorage.getItem(KEY))||{pixels:{},mine:null};}catch{return {pixels:{},mine:null};}}
 function WorldMap({pixels,onInspect,onHoverEnd,onHoverMove,selectedIndex,filter}) {
   return <svg className="world-map" viewBox="0 0 1000 500" role="group" aria-label="Interactive pixel map of work situations around the world" onMouseLeave={onHoverEnd}>
     <defs><pattern id="map-grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M 25 0 L 0 0 0 25" fill="none" stroke="#292927" strokeWidth=".7"/></pattern></defs>
     <rect width="1000" height="500" fill="url(#map-grid)" opacity=".55"/>
-    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+1} y={cell.y+1} width="5.2" height="5.2" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${entry&&filter!=='all'&&entry.status!==filter?'filtered-out':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={event=>onInspect(i,event)} onMouseMove={event=>onHoverMove(i,event)} onClick={event=>onInspect(i,event)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
+    {cells.map((cell,i)=>{const entry=pixels[i],status=statuses.find(s=>s.id===entry?.status);return <rect key={i} x={cell.x+0.5} y={cell.y+0.5} width="6" height="6" rx="1" fill={status?.color||'#343431'} className={`map-pixel ${entry?'occupied':''} ${entry&&filter!=='all'&&entry.status!==filter?'filtered-out':''} ${selectedIndex===i?'inspected':''}`} onMouseEnter={event=>onInspect(i,event)} onMouseMove={event=>onHoverMove(i,event)} onClick={event=>onInspect(i,event)} aria-label={entry?`${status?.label}: ${entry.role||'role not shared'}, ${entry.country||'country not shared'}`:'Open pixel'}/>;})}
   </svg>;
 }
 function App(){
