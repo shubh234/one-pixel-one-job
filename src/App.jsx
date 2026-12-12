@@ -378,7 +378,7 @@ export default function App() {
           <section className="about-section" id="about">
             <div className="about-card">
               <div className="about-left">
-                <span className="section-kicker">ABOUT 90s ARCADE</span>
+                <span className="section-kicker">ABOUT PLAYRETRO</span>
                 <h2>
                   Built for pure,
                   <br />
@@ -387,7 +387,7 @@ export default function App() {
               </div>
               <div className="about-right">
                 <p>
-                  90s Arcade is a browser-only retro game room with {GAMES.length} genuinely playable
+                  PlayRetro is a browser-only retro game room with {GAMES.length} genuinely playable
                   games—from classic arcade cabinets and brainy puzzles to sports duels and
                   one-more-try reflex challenges.
                 </p>
@@ -420,7 +420,7 @@ export default function App() {
 
       <footer className="arcade-footer" style={{ position: 'relative' }}>
         <div className="footer-left">
-          <strong>90s ARCADE</strong>
+          <strong>PLAYRETRO</strong>
           <span>· {GAMES.length} Playable Browser Games</span>
           <span>
             · Made by{' '}

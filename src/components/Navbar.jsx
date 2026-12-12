@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coffee, Shuffle, Trophy, Volume2, VolumeX, Gamepad2 } from 'lucide-react';
+import { Coffee, Shuffle, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { sound } from '../utils/sound';
 
 export function Navbar({ view, setView, onRandomGame, soundOn, onToggleSound, theme, onSetTheme }) {
@@ -25,11 +25,17 @@ export function Navbar({ view, setView, onRandomGame, soundOn, onToggleSound, th
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       >
-        <span className="brand-pixel-badge">
-          <Gamepad2 size={16} />
+        <span className="brand-pixel-badge" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 16 16" shapeRendering="crispEdges">
+            <rect x="2" y="2" width="12" height="12" fill="#24221d" />
+            <rect x="5" y="4" width="2" height="8" fill="#fdf6e6" />
+            <rect x="7" y="5" width="2" height="6" fill="#fdf6e6" />
+            <rect x="9" y="6" width="2" height="4" fill="#f05a36" />
+            <rect x="11" y="7" width="1" height="2" fill="#f05a36" />
+          </svg>
         </span>
         <span className="brand-text">
-          90s<strong>arcade</strong>
+          play<strong>retro</strong>
         </span>
       </button>
 

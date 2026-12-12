@@ -1821,18 +1821,34 @@ button {
     display: none !important;
   }
   .arcade-nav {
-    padding: 10px 12px;
-    gap: 8px;
-  }
-  .brand-text {
-    font-size: 12px;
-  }
-  .nav-actions {
+    flex-wrap: wrap;
+    padding: 8px 10px;
     gap: 6px;
   }
+  .brand-btn {
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .brand-pixel-badge {
+    width: 28px;
+    height: 28px;
+  }
+  .brand-text {
+    font-size: 11px;
+  }
+  .nav-actions {
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .theme-switch button {
-    padding: 5px 6px;
-    font-size: 9.5px;
+    padding: 4px 5px;
+    font-size: 9px;
+  }
+  .nav-actions .icon-pill,
+  .nav-actions .sm-btn {
+    padding: 6px 7px;
   }
   .nav-actions .pixel-btn span {
     display: none;
