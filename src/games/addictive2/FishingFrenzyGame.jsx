@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 440;
 const H = 380;
@@ -25,6 +26,7 @@ export function FishingFrenzyGame({ setScore, paused, onGameOver, setHudInfo }) 
     lastSec: 0,
     score: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => { setHudInfo({ timer: 45 }); }, [setHudInfo]);
@@ -90,6 +92,8 @@ export function FishingFrenzyGame({ setScore, paused, onGameOver, setHudInfo }) 
             if (st.caught) {
               st.score += st.caught.pts;
               setScore(st.score);
+              st.fx.burst(W / 2, 54, '#fde047', 14);
+              st.fx.popup(W / 2, 44, `+${st.caught.pts}`, '#fde047');
               sound.play('score');
               st.caught = null;
               st.fish.push({
@@ -151,6 +155,7 @@ export function FishingFrenzyGame({ setScore, paused, onGameOver, setHudInfo }) 
         ctx.fillRect(6, -3, 2, 2);
         ctx.restore();
       });
+      st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 

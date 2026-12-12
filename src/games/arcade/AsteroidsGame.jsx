@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 560;
 const H = 400;
@@ -32,6 +33,7 @@ export function AsteroidsGame({ setScore, paused, onGameOver, setHudInfo }) {
     score: 0,
     lastShot: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -116,8 +118,11 @@ export function AsteroidsGame({ setScore, paused, onGameOver, setHudInfo }) {
             if (hitIdx !== -1) {
               const hit = st.rocks[hitIdx];
               st.rocks.splice(hitIdx, 1);
-              st.score += hit.r > 20 ? 20 : hit.r > 12 ? 35 : 50;
+              const pts = hit.r > 20 ? 20 : hit.r > 12 ? 35 : 50;
+              st.score += pts;
               setScore(st.score);
+              st.fx.burst(hit.x, hit.y, '#a5b4fc', 12);
+              st.fx.popup(hit.x, hit.y, `+${pts}`, '#fde047');
               sound.play('collect');
               if (hit.r > 14) {
                 for (let k = 0; k < 2; k++) {
@@ -143,6 +148,8 @@ export function AsteroidsGame({ setScore, paused, onGameOver, setHudInfo }) {
             if (Math.hypot(r.x - sh.x, r.y - sh.y) < r.r + 10) {
               st.lives -= 1;
               setHudInfo({ lives: st.lives, level: st.level });
+              st.fx.burst(sh.x, sh.y, '#ef4444', 20);
+              st.fx.triggerShake(8);
               sound.play('hit');
               if (st.lives <= 0) {
                 st.ended = true;
@@ -168,6 +175,8 @@ export function AsteroidsGame({ setScore, paused, onGameOver, setHudInfo }) {
       }
 
       // Draw
+      ctx.save();
+      st.fx.applyShake(ctx);
       ctx.fillStyle = '#0b0c18';
       ctx.fillRect(0, 0, W, H);
 
@@ -201,6 +210,8 @@ export function AsteroidsGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.stroke();
         ctx.restore();
       }
+      st.fx.updateAndDraw(ctx, dt);
+      ctx.restore();
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 

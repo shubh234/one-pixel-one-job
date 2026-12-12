@@ -102,6 +102,8 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
       st.c.hp = Math.max(0, st.c.hp - actual);
       st.c.x = Math.min(W - 42, Math.max(42, st.c.x + (st.c.x > st.p.x ? 22 : -22)));
       st.combo += 1;
+      st.fx.triggerShake(st.c.block ? 3 : 7);
+      st.fx.popup(st.c.x, st.c.y - 76, st.combo > 1 ? `${st.combo} HIT!` : `-${actual}`, '#facc15');
       st.fx.burst((st.p.x + st.c.x) / 2, st.c.y - 42, '#facc15', 14);
       st.score += actual * 8;
       setScore(st.score);
@@ -251,6 +253,8 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
         }
       }
 
+      ctx.save();
+      st.fx.applyShake(ctx);
       // Dojo / rooftop sunset backdrop
       const grad = ctx.createLinearGradient(0, 0, 0, H);
       grad.addColorStop(0, '#1e1b4b');
@@ -328,6 +332,7 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
       }
 
       st.fx.updateAndDraw(ctx, dt);
+      ctx.restore();
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 

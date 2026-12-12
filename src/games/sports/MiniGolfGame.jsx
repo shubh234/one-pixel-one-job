@@ -137,6 +137,35 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (stateRef.current.drag && canvasRef.current) stateRef.current.drag = toCanvas(e);
+    };
+    const onUp = () => {
+      const st = stateRef.current;
+      if (!st.drag) return;
+      const dx = st.ball.x - st.drag.x;
+      const dy = st.ball.y - st.drag.y;
+      const len = Math.hypot(dx, dy);
+      if (len > 6) {
+        const pow = Math.min(10, len * 0.085);
+        st.ball.vx = (dx / len) * pow;
+        st.ball.vy = (dy / len) * pow;
+        st.strokes += 1;
+        sound.play('shoot');
+      }
+      st.drag = null;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -148,24 +177,6 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
           const st = stateRef.current;
           if (paused || Math.hypot(st.ball.vx, st.ball.vy) > 0.1) return;
           st.drag = toCanvas(e);
-        }}
-        onPointerMove={(e) => {
-          if (stateRef.current.drag) stateRef.current.drag = toCanvas(e);
-        }}
-        onPointerUp={() => {
-          const st = stateRef.current;
-          if (!st.drag) return;
-          const dx = st.ball.x - st.drag.x;
-          const dy = st.ball.y - st.drag.y;
-          const len = Math.hypot(dx, dy);
-          if (len > 6) {
-            const pow = Math.min(10, len * 0.085);
-            st.ball.vx = (dx / len) * pow;
-            st.ball.vy = (dy / len) * pow;
-            st.strokes += 1;
-            sound.play('shoot');
-          }
-          st.drag = null;
         }}
       />
     </div>

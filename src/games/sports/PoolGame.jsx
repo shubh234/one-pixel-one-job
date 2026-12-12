@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 540;
 const H = 340;
@@ -36,6 +37,7 @@ export function PoolGame({ setScore, paused, onGameOver }) {
     score: 0,
     shots: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -71,6 +73,8 @@ export function PoolGame({ setScore, paused, onGameOver }) {
                 b.potted = true;
                 st.score += 100;
                 setScore(st.score);
+                st.fx.burst(px, py, b.color, 14);
+                st.fx.popup(px, py, '+100', '#facc15');
                 sound.play('score');
               }
             }
@@ -144,7 +148,12 @@ export function PoolGame({ setScore, paused, onGameOver }) {
         ctx.beginPath();
         ctx.arc(b.x, b.y, 11, 0, Math.PI * 2);
         ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(b.x - 3, b.y - 3, 3, 0, Math.PI * 2);
+        ctx.fill();
       });
+      st.fx.updateAndDraw(ctx, 1);
     };
 
     raf = requestAnimationFrame(loop);
@@ -160,6 +169,37 @@ export function PoolGame({ setScore, paused, onGameOver }) {
 
   const moving = () => stateRef.current.balls.some((b) => !b.potted && Math.hypot(b.vx, b.vy) > 0.1);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!stateRef.current.drag || !canvasRef.current) return;
+      stateRef.current.drag = getPos(e);
+    };
+    const onUp = () => {
+      const st = stateRef.current;
+      if (!st.drag) return;
+      const cue = st.balls[0];
+      const dx = cue.x - st.drag.x;
+      const dy = cue.y - st.drag.y;
+      const mag = Math.min(14, Math.hypot(dx, dy) * 0.14);
+      const ang = Math.atan2(dy, dx);
+      if (mag > 0.5) {
+        cue.vx = Math.cos(ang) * mag;
+        cue.vy = Math.sin(ang) * mag;
+        st.shots += 1;
+        sound.play('shoot');
+      }
+      st.drag = null;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
   return (
     <div className="game-wrap">
       <canvas
@@ -167,42 +207,7 @@ export function PoolGame({ setScore, paused, onGameOver }) {
         width={W}
         height={H}
         className="game-canvas"
-        onMouseDown={(e) => { if (!paused && !moving()) stateRef.current.drag = getPos(e); }}
-        onMouseMove={(e) => { if (stateRef.current.drag) stateRef.current.drag = getPos(e); }}
-        onMouseUp={() => {
-          const st = stateRef.current;
-          if (!st.drag) return;
-          const cue = st.balls[0];
-          const dx = cue.x - st.drag.x;
-          const dy = cue.y - st.drag.y;
-          const mag = Math.min(14, Math.hypot(dx, dy) * 0.14);
-          const ang = Math.atan2(dy, dx);
-          if (mag > 0.5) {
-            cue.vx = Math.cos(ang) * mag;
-            cue.vy = Math.sin(ang) * mag;
-            st.shots += 1;
-            sound.play('shoot');
-          }
-          st.drag = null;
-        }}
-        onTouchStart={(e) => { if (!paused && !moving()) stateRef.current.drag = getPos(e); }}
-        onTouchMove={(e) => { if (stateRef.current.drag) stateRef.current.drag = getPos(e); }}
-        onTouchEnd={() => {
-          const st = stateRef.current;
-          if (!st.drag) return;
-          const cue = st.balls[0];
-          const dx = cue.x - st.drag.x;
-          const dy = cue.y - st.drag.y;
-          const mag = Math.min(14, Math.hypot(dx, dy) * 0.14);
-          const ang = Math.atan2(dy, dx);
-          if (mag > 0.5) {
-            cue.vx = Math.cos(ang) * mag;
-            cue.vy = Math.sin(ang) * mag;
-            st.shots += 1;
-            sound.play('shoot');
-          }
-          st.drag = null;
-        }}
+        onPointerDown={(e) => { if (!paused && !moving()) stateRef.current.drag = getPos(e); }}
       />
       <div className="game-status-bar">Drag back to aim &amp; strike the white cue ball</div>
     </div>

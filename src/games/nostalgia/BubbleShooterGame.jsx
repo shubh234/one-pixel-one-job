@@ -89,10 +89,46 @@ export function BubbleShooterGame({ setScore, paused, onGameOver, setHudInfo }) 
           st.fx.burst(p.x, p.y, color, 8);
           st.grid[r][c] = null;
         });
-        st.score += cluster.length * 30;
+
+        // Drop any floating bubbles not connected to ceiling row 0
+        const connected = new Set();
+        const q = [];
+        for (let c = 0; c < COLS; c++) {
+          if (st.grid[0]?.[c]) {
+            connected.add(`0,${c}`);
+            q.push([0, c]);
+          }
+        }
+        while (q.length) {
+          const [cr, cc] = q.shift();
+          [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, cr % 2 ? 1 : -1], [1, cr % 2 ? 1 : -1]].forEach(([dr, dc]) => {
+            const nr = cr + dr;
+            const nc = cc + dc;
+            const key = `${nr},${nc}`;
+            if (st.grid[nr]?.[nc] && !connected.has(key)) {
+              connected.add(key);
+              q.push([nr, nc]);
+            }
+          });
+        }
+        let dropped = 0;
+        for (let r = 0; r < st.grid.length; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (st.grid[r][c] && !connected.has(`${r},${c}`)) {
+              const p = cellPos(r, c);
+              st.fx.burst(p.x, p.y, st.grid[r][c], 10);
+              st.grid[r][c] = null;
+              dropped++;
+            }
+          }
+        }
+
+        const totalPts = cluster.length * 30 + dropped * 40;
+        st.score += totalPts;
+        if (dropped > 0) st.fx.popup(W / 2, H / 2, `DROP +${dropped * 40}!`, '#facc15');
         setScore(st.score);
         setHudInfo({ level: Math.floor(st.score / 300) + 1 });
-        sound.play('score');
+        sound.play(dropped > 0 ? 'levelUp' : 'score');
       }
     };
 
@@ -122,9 +158,18 @@ export function BubbleShooterGame({ setScore, paused, onGameOver, setHudInfo }) 
         }
 
         if (snapped) {
-          const r = Math.max(0, Math.round((s.y - 26) / 32));
-          while (st.grid.length <= r) st.grid.push(Array(COLS).fill(null));
-          const c = Math.max(0, Math.min(COLS - 1, Math.round((s.x - 22 - (r % 2 ? 16 : 0)) / 36)));
+          let r = Math.max(0, Math.round((s.y - 26) / 32));
+          while (st.grid.length <= r + 1) st.grid.push(Array(COLS).fill(null));
+          let c = Math.max(0, Math.min(COLS - 1, Math.round((s.x - 22 - (r % 2 ? 16 : 0)) / 36)));
+          if (st.grid[r][c]) {
+            // Find nearest empty neighbor
+            const nbs = [[1, 0], [0, -1], [0, 1], [1, r % 2 ? 1 : -1], [-1, 0]];
+            for (const [dr, dc] of nbs) {
+              const nr = Math.max(0, r + dr);
+              const nc = Math.max(0, Math.min(COLS - 1, c + dc));
+              if (!st.grid[nr]?.[nc]) { r = nr; c = nc; break; }
+            }
+          }
           st.grid[r][c] = s.color;
           st.shot = null;
           popCluster(st, r, c, s.color);
@@ -180,6 +225,18 @@ export function BubbleShooterGame({ setScore, paused, onGameOver, setHudInfo }) 
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (paused || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * W;
+      const y = ((e.clientY - rect.top) / rect.height) * H;
+      stateRef.current.aimAngle = Math.max(-Math.PI + 0.2, Math.min(-0.2, Math.atan2(y - (H - 34), x - W / 2)));
+    };
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [paused]);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -187,12 +244,6 @@ export function BubbleShooterGame({ setScore, paused, onGameOver, setHudInfo }) 
         width={W}
         height={H}
         className="game-canvas"
-        onPointerMove={(e) => {
-          const rect = canvasRef.current.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / rect.width) * W;
-          const y = ((e.clientY - rect.top) / rect.height) * H;
-          stateRef.current.aimAngle = Math.max(-Math.PI + 0.2, Math.min(-0.2, Math.atan2(y - (H - 34), x - W / 2)));
-        }}
         onPointerDown={fire}
       />
     </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 480;
 const H = 420;
@@ -20,6 +21,7 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
     lastShot: 0,
     spawnTimer: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -111,9 +113,12 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
             if (b.y < 0) return false;
             const idx = st.enemies.findIndex((e) => Math.hypot(e.x - b.x, e.y - b.y) < 18);
             if (idx !== -1) {
+              const e = st.enemies[idx];
               st.enemies.splice(idx, 1);
               st.score += 25;
               setScore(st.score);
+              st.fx.burst(e.x, e.y, '#ec4899', 12);
+              st.fx.popup(e.x, e.y, '+25', '#fde047');
               sound.play('collect');
               const lvl = Math.floor(st.score / 250) + 1;
               if (lvl !== st.level) {
@@ -133,6 +138,8 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
             if (Math.hypot(b.x - st.px, b.y - (H - 32)) < 16) {
               st.lives -= 1;
               setHudInfo({ lives: st.lives, level: st.level });
+              st.fx.burst(st.px, H - 32, '#ef4444', 18);
+              st.fx.triggerShake(7);
               sound.play('hit');
               if (st.lives <= 0) {
                 st.ended = true;
@@ -162,6 +169,7 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
       st.bullets.forEach((b) => ctx.fillRect(b.x - 1.5, b.y, 3, 10));
       ctx.fillStyle = '#fb7185';
       st.eBullets.forEach((b) => ctx.fillRect(b.x - 2, b.y, 4, 8));
+      st.fx.updateAndDraw(ctx, 1);
     };
 
     raf = requestAnimationFrame(loop);

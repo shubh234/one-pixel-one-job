@@ -62,12 +62,17 @@ export function TableTennisGame({ setScore, paused, onGameOver, setHudInfo }) {
   }, []);
 
   const onPointerMove = (e) => {
-    if (paused) return;
+    if (paused || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
     const cx = ((e.clientX - rect.left) / rect.width) * W;
     const norm = (cx - W / 2) / BOT_HALF_W;
     stateRef.current.px = Math.max(-1.05, Math.min(1.05, norm));
   };
+
+  useEffect(() => {
+    window.addEventListener('pointermove', onPointerMove);
+    return () => window.removeEventListener('pointermove', onPointerMove);
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

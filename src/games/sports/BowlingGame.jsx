@@ -78,8 +78,22 @@ export function BowlingGame({ setScore, paused, onGameOver, setHudInfo }) {
               p.vx = (p.x - b.x) * 0.35 + (Math.random() - 0.5) * 2;
               p.vy = -3 - Math.random() * 2;
               st.fx.burst(p.x, p.y, '#ffffff', 8);
+              st.fx.triggerShake(4);
               sound.play('collect');
             }
+          });
+
+          // Pin-to-pin chain reaction!
+          st.pins.forEach((fallen) => {
+            if (fallen.up) return;
+            st.pins.forEach((other) => {
+              if (other.up && Math.hypot(fallen.x - other.x, fallen.y - other.y) < 20) {
+                other.up = false;
+                other.vx = (other.x - fallen.x) * 0.3 + (Math.random() - 0.5) * 1.5;
+                other.vy = -2.5 - Math.random() * 1.5;
+                st.fx.burst(other.x, other.y, '#facc15', 6);
+              }
+            });
           });
 
           if (b.y < 36) {
@@ -87,7 +101,13 @@ export function BowlingGame({ setScore, paused, onGameOver, setHudInfo }) {
             const bonus = knocked === 10 ? 50 : 0;
             st.score += knocked * 15 + bonus;
             setScore(st.score);
-            if (knocked === 10) sound.play('levelUp');
+            if (knocked === 10) {
+              st.fx.popup(W / 2, 120, 'STRIKE! +50', '#facc15');
+              st.fx.triggerShake(9);
+              sound.play('levelUp');
+            } else if (knocked > 0) {
+              st.fx.popup(W / 2, 120, `+${knocked} PINS`, '#38bdf8');
+            }
             st.ball = null;
             st.framesLeft -= 1;
             setHudInfo({ lives: st.framesLeft, level: 7 - st.framesLeft });

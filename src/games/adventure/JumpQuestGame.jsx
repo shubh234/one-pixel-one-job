@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 400;
 const H = 440;
@@ -19,6 +20,7 @@ export function JumpQuestGame({ setScore, paused, onGameOver }) {
     lavaY: H + 30,
     maxHeight: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -70,6 +72,7 @@ export function JumpQuestGame({ setScore, paused, onGameOver }) {
             p.y = pl.y - 18;
             if (pl.bounce) {
               p.vy = -14.5;
+              st.fx.burst(p.x, pl.y, '#22c55e', 10);
               sound.play('score');
             } else {
               p.vy = 0;
@@ -121,6 +124,7 @@ export function JumpQuestGame({ setScore, paused, onGameOver }) {
       // Lava
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(0, st.lavaY, W, H - st.lavaY + 40);
+      st.fx.updateAndDraw(ctx, 1);
     };
 
     raf = requestAnimationFrame(loop);

@@ -26,7 +26,7 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
   }, [setHudInfo]);
 
   const movePlayer = (clientX, clientY) => {
-    if (paused || stateRef.current.ended) return;
+    if (paused || stateRef.current.ended || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
     const nx = ((clientX - rect.left) / rect.width) * W;
     const ny = ((clientY - rect.top) / rect.height) * H;
@@ -223,6 +223,12 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onWinMove = (e) => movePlayer(e.clientX, e.clientY);
+    window.addEventListener('pointermove', onWinMove);
+    return () => window.removeEventListener('pointermove', onWinMove);
+  }, [paused]);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -230,7 +236,6 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
         width={W}
         height={H}
         className="game-canvas"
-        onPointerMove={(e) => movePlayer(e.clientX, e.clientY)}
         onPointerDown={(e) => movePlayer(e.clientX, e.clientY)}
       />
     </div>

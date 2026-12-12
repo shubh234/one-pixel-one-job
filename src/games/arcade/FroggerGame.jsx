@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const COLS = 13;
 const ROWS = 12;
@@ -32,6 +33,7 @@ export function FroggerGame({ setScore, paused, onGameOver, setHudInfo }) {
     level: 1,
     score: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -84,6 +86,8 @@ export function FroggerGame({ setScore, paused, onGameOver, setHudInfo }) {
     const loseLife = () => {
       const s = stateRef.current;
       s.lives -= 1;
+      s.fx.burst(s.frog.x * CELL + CELL / 2, s.frog.y * CELL + CELL / 2, '#ef4444', 14);
+      s.fx.triggerShake(6);
       setHudInfo({ lives: s.lives, level: s.level });
       sound.play('hit');
       if (s.lives <= 0) {
@@ -200,6 +204,7 @@ export function FroggerGame({ setScore, paused, onGameOver, setHudInfo }) {
 
       // Crisp Pixel-Art Frog
       drawSprite(ctx, SPRITES.frog, PALETTE, st.frog.x * CELL + CELL / 2, st.frog.y * CELL + CELL / 2, 2.3);
+      st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 

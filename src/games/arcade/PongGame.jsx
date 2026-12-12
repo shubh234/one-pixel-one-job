@@ -138,6 +138,17 @@ export function PongGame({ setScore, paused, onGameOver, setHudInfo }) {
 
   const setTouch = (k, v) => { keysRef.current[k] = v; };
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (paused || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      const ny = ((e.clientY - rect.top) / rect.height) * H;
+      stateRef.current.py = Math.max(8, Math.min(H - 84, ny - 38));
+    };
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [paused]);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -145,11 +156,6 @@ export function PongGame({ setScore, paused, onGameOver, setHudInfo }) {
         width={W}
         height={H}
         className="game-canvas"
-        onPointerMove={(e) => {
-          const rect = canvasRef.current.getBoundingClientRect();
-          const ny = ((e.clientY - rect.top) / rect.height) * H;
-          stateRef.current.py = Math.max(8, Math.min(H - 84, ny - 38));
-        }}
       />
       <div className="touch-pad">
         <div className="touch-row">

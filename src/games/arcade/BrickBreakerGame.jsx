@@ -79,12 +79,17 @@ export function BrickBreakerGame({ setScore, paused, onGameOver, setHudInfo }) {
   }, [paused]);
 
   const onPointerMove = (e) => {
-    if (paused) return;
+    if (paused || !canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * W;
     const st = stateRef.current;
     st.px = Math.max(0, Math.min(W - st.pw, x - st.pw / 2));
   };
+
+  useEffect(() => {
+    window.addEventListener('pointermove', onPointerMove);
+    return () => window.removeEventListener('pointermove', onPointerMove);
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

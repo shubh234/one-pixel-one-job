@@ -39,9 +39,12 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
     plungerPull: 0,
     ball: { x: SHOOTER_X, y: H - 50, vx: 0, vy: 0, trail: [] },
     leftAng: 0.44,
-    rightAng: -0.44,
+    rightAng: 0.44,
     flash: [0, 0, 0],
     litTargets: [false, false, false, false],
+    rollovers: [false, false, false],
+    ballSave: 0,
+    nudgeCd: 0,
     mult: 1,
     spinnerAngle: 0,
     spinnerVel: 0,
@@ -60,16 +63,28 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
     const st = stateRef.current;
     if (paused || st.ended || !st.inShooter) return;
     st.inShooter = false;
-    st.ball.vx = -0.3;
-    st.ball.vy = -13.2 - Math.min(3.5, st.plungerPull * 0.22);
+    st.ball.vx = -0.35;
+    st.ball.vy = -13.8 - Math.min(3.5, st.plungerPull * 0.22);
     st.plungerPull = 0;
+    st.ballSave = 360; // 6 seconds ball save
     sound.play('shoot');
+  };
+
+  const nudgeTable = () => {
+    const st = stateRef.current;
+    if (paused || st.ended || st.inShooter || st.nudgeCd > 0) return;
+    st.nudgeCd = 45;
+    st.ball.vx += (Math.random() - 0.5) * 2.8;
+    st.ball.vy -= 1.6;
+    st.fx.triggerShake(5);
+    sound.play('click');
   };
 
   useEffect(() => {
     const down = (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'z') keysRef.current.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === '/') keysRef.current.right = true;
+      if ((e.key === 'ArrowUp' || e.key === 'w') && !paused) { e.preventDefault(); nudgeTable(); }
       if (e.code === 'Space' || e.key === 'ArrowDown') {
         e.preventDefault();
         keysRef.current.launch = true;
@@ -95,7 +110,7 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
 
     const L_PIVOT = { x: 108, y: H - 60 };
     const R_PIVOT = { x: 260, y: H - 60 };
-    const FLIP_LEN = 62;
+    const FLIP_LEN = 66;
 
     return startNormalizedLoop((dt) => {
       const st = stateRef.current;
@@ -103,19 +118,21 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
 
       if (!paused) {
         st.flash = st.flash.map((f) => Math.max(0, f - dt));
+        if (st.ballSave > 0) st.ballSave = Math.max(0, st.ballSave - dt);
+        if (st.nudgeCd > 0) st.nudgeCd = Math.max(0, st.nudgeCd - dt);
         if (st.spinnerVel > 0.01) {
           st.spinnerAngle += st.spinnerVel * dt;
           st.spinnerVel *= Math.pow(0.95, dt);
         }
 
-        const targetL = keysRef.current.left ? -0.52 : 0.44;
-        const targetR = keysRef.current.right ? 0.52 : -0.44;
+        const targetL = keysRef.current.left ? -0.54 : 0.44;
+        const targetR = keysRef.current.right ? -0.54 : 0.44;
         const prevL = st.leftAng;
         const prevR = st.rightAng;
-        st.leftAng += (targetL - st.leftAng) * 0.45 * dt;
-        st.rightAng += (targetR - st.rightAng) * 0.45 * dt;
+        st.leftAng += (targetL - st.leftAng) * 0.48 * dt;
+        st.rightAng += (targetR - st.rightAng) * 0.48 * dt;
         const snapL = prevL - st.leftAng;
-        const snapR = st.rightAng - prevR;
+        const snapR = prevR - st.rightAng;
 
         const b = st.ball;
         if (st.inShooter) {
@@ -133,7 +150,16 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
             b.x += b.vx * sdt;
             b.y += b.vy * sdt;
 
-            // Top dome arch
+            // Left outer cabinet wall & one-way shooter divider (always active below y=115)
+            if (b.x < PLAY_L + 9 && b.y >= 140) { b.x = PLAY_L + 9; b.vx = Math.abs(b.vx) * 0.85; }
+            if (b.y > 115 && b.x < PLAY_R + 6 && b.x > PLAY_R - 9 && b.vx > 0) {
+              b.x = PLAY_R - 9;
+              b.vx = -Math.abs(b.vx) * 0.85;
+            }
+            if (b.y >= 140 && b.x >= PLAY_R + 6 && b.x > W - 22) {
+              b.x = W - 22;
+              b.vx = -Math.abs(b.vx) * 0.8;
+            }
             if (b.y < 140) {
               const cx = W / 2;
               const cy = 140;
@@ -149,19 +175,6 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
                   b.vx -= 1.85 * dot * nx;
                   b.vy -= 1.85 * dot * ny;
                 }
-              }
-            } else {
-              // Left outer cabinet wall
-              if (b.x < PLAY_L + 9) { b.x = PLAY_L + 9; b.vx = Math.abs(b.vx) * 0.85; }
-              // Right shooter divider wall (one-way gate prevents re-entering shooter!)
-              if (b.x < PLAY_R + 6 && b.x > PLAY_R - 9 && b.y > 115) {
-                b.x = PLAY_R - 9;
-                b.vx = -Math.abs(b.vx) * 0.85;
-              }
-              // Shooter right wall when still in shooter lane
-              if (b.x >= PLAY_R + 6 && b.x > W - 22) {
-                b.x = W - 22;
-                b.vx = -Math.abs(b.vx) * 0.8;
               }
             }
 
@@ -238,12 +251,34 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
               x: R_PIVOT.x - Math.cos(st.rightAng) * FLIP_LEN,
               y: R_PIVOT.y + Math.sin(st.rightAng) * FLIP_LEN,
             };
-            if (segCollide(L_PIVOT.x, L_PIVOT.y, lTip.x, lTip.y, snapL > 0.02 ? 8.2 : 0.3, 0.65)) {
+            if (segCollide(L_PIVOT.x, L_PIVOT.y, lTip.x, lTip.y, snapL > 0.015 ? 9.5 : 0.4, 0.7)) {
+              if (snapL > 0.015) st.fx.triggerShake(3);
               sound.play('collect');
             }
-            if (segCollide(R_PIVOT.x, R_PIVOT.y, rTip.x, rTip.y, snapR > 0.02 ? 8.2 : 0.3, 0.65)) {
+            if (segCollide(R_PIVOT.x, R_PIVOT.y, rTip.x, rTip.y, snapR > 0.015 ? 9.5 : 0.4, 0.7)) {
+              if (snapR > 0.015) st.fx.triggerShake(3);
               sound.play('collect');
             }
+
+            // Top S-P-A Rollover Lanes
+            [132, 184, 236].forEach((lx, idx) => {
+              if (Math.abs(b.x - lx) < 12 && Math.abs(b.y - 68) < 10 && !st.rollovers[idx]) {
+                st.rollovers[idx] = true;
+                st.score += 75 * st.mult;
+                setScore(st.score);
+                st.fx.burst(lx, 68, '#38bdf8', 8);
+                sound.play('collect');
+                if (st.rollovers.every(Boolean)) {
+                  st.rollovers = [false, false, false];
+                  st.mult = Math.min(5, st.mult + 1);
+                  st.score += 300;
+                  setScore(st.score);
+                  st.popups.push({ x: 184, y: 92, text: `${st.mult}X MULTIPLIER!`, life: 40 });
+                  setHudInfo({ lives: st.lives, level: `${st.mult}X` });
+                  sound.play('levelUp');
+                }
+              }
+            });
 
             // Spinner gate at upper-left lane
             if (Math.abs(b.x - 68) < 18 && Math.abs(b.y - 110) < 10 && Math.abs(b.vy) > 1.5) {
@@ -281,6 +316,18 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
           if (spd > 14) { b.vx = (b.vx / spd) * 14; b.vy = (b.vy / spd) * 14; }
 
           if (b.y > H + 16) {
+            if (st.ballSave > 0) {
+              // Ball Saved! Relaunch automatically
+              b.x = SHOOTER_X;
+              b.y = H - 50;
+              b.vx = -0.35;
+              b.vy = -14.2;
+              b.trail = [];
+              st.ballSave = 0;
+              st.popups.push({ x: 184, y: H - 100, text: 'BALL SAVED!', life: 45 });
+              sound.play('powerUp');
+              return;
+            }
             st.lives -= 1;
             st.mult = 1;
             setHudInfo({ lives: st.lives, level: '1X' });
@@ -367,6 +414,17 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.beginPath();
       ctx.moveTo(PLAY_R - 28, H - 180); ctx.lineTo(PLAY_R - 74, H - 114); ctx.lineTo(PLAY_R - 28, H - 114); ctx.closePath();
       ctx.fill(); ctx.stroke();
+
+      // Top S-P-A Rollover Lanes
+      [132, 184, 236].forEach((lx, idx) => {
+        ctx.fillStyle = st.rollovers[idx] ? '#facc15' : '#1e293b';
+        ctx.beginPath(); ctx.arc(lx, 68, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = st.rollovers[idx] ? '#0f172a' : '#94a3b8';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(['S', 'P', 'A'][idx], lx, 72);
+        ctx.textAlign = 'left';
+      });
 
       // Drop Targets
       TARGETS.forEach((t, i) => {

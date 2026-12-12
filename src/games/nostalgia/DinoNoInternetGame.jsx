@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 600;
 const H = 260;
@@ -18,6 +19,7 @@ export function DinoNoInternetGame({ setScore, paused, onGameOver, bestScore }) 
     timer: 0,
     leg: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   const jump = () => {
@@ -97,6 +99,7 @@ export function DinoNoInternetGame({ setScore, paused, onGameOver, bestScore }) 
             st.y - 2 > o.y
           ) {
             st.ended = true;
+            st.fx.burst(74, st.y - 18, fg, 16);
             sound.play('hit');
             onGameOver(pts, 'No Internet! You bumped into a desert obstacle.');
             return false;
@@ -155,6 +158,7 @@ export function DinoNoInternetGame({ setScore, paused, onGameOver, bestScore }) 
         ctx.fillRect(66, st.y - 8, 4, l1);
         ctx.fillRect(74, st.y - 8, 4, l2);
       }
+      st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, bestScore]);
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 460;
 const H = 400;
@@ -23,6 +24,7 @@ export function LadderClimberGame({ setScore, paused, onGameOver, setHudInfo }) 
     score: 0,
     tick: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -109,6 +111,8 @@ export function LadderClimberGame({ setScore, paused, onGameOver, setHudInfo }) 
           if (Math.hypot(b.x - (p.x + 10), b.y - (p.y + 12)) < 18) {
             st.lives -= 1;
             setHudInfo({ lives: st.lives });
+            st.fx.burst(p.x + 10, p.y + 12, '#ef4444', 16);
+            st.fx.triggerShake(7);
             sound.play('hit');
             if (st.lives <= 0) {
               st.ended = true;
@@ -154,6 +158,7 @@ export function LadderClimberGame({ setScore, paused, onGameOver, setHudInfo }) 
 
       // Player
       drawSprite(ctx, SPRITES.hero, PALETTE, st.player.x + 10, st.player.y + 12, 3);
+      st.fx.updateAndDraw(ctx, 1);
     };
 
     raf = requestAnimationFrame(loop);

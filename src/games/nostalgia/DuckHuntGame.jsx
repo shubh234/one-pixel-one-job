@@ -33,10 +33,15 @@ export function DuckHuntGame({ setScore, paused, onGameOver, setHudInfo }) {
     if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
     stateRef.current.mouse = {
-      x: ((e.clientX - rect.left) / rect.width) * W,
-      y: ((e.clientY - rect.top) / rect.height) * H,
+      x: Math.max(0, Math.min(W, ((e.clientX - rect.left) / rect.width) * W)),
+      y: Math.max(0, Math.min(H, ((e.clientY - rect.top) / rect.height) * H)),
     };
   };
+
+  useEffect(() => {
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
 
   const shootAt = (e) => {
     const st = stateRef.current;

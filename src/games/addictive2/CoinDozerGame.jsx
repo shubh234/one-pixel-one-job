@@ -161,6 +161,16 @@ export function CoinDozerGame({ setScore, paused, onGameOver, setHudInfo }) {
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (paused || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      stateRef.current.slotX = Math.max(70, Math.min(W - 70, ((e.clientX - rect.left) / rect.width) * W));
+    };
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [paused]);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -168,10 +178,6 @@ export function CoinDozerGame({ setScore, paused, onGameOver, setHudInfo }) {
         width={W}
         height={H}
         className="game-canvas"
-        onPointerMove={(e) => {
-          const rect = canvasRef.current.getBoundingClientRect();
-          stateRef.current.slotX = Math.max(70, Math.min(W - 70, ((e.clientX - rect.left) / rect.width) * W));
-        }}
         onPointerDown={(e) => {
           const rect = canvasRef.current.getBoundingClientRect();
           dropCoin(((e.clientX - rect.left) / rect.width) * W);

@@ -387,7 +387,7 @@ export default function App() {
               </div>
               <div className="about-right">
                 <p>
-                  90s Arcade is a browser-only retro game room with 60 genuinely playable
+                  90s Arcade is a browser-only retro game room with {GAMES.length} genuinely playable
                   games—from classic arcade cabinets and brainy puzzles to sports duels and
                   one-more-try reflex challenges.
                 </p>
@@ -410,7 +410,7 @@ export default function App() {
       <footer className="arcade-footer" style={{ position: 'relative' }}>
         <div className="footer-left">
           <strong>90s ARCADE</strong>
-          <span>· 60 Playable Browser Games</span>
+          <span>· {GAMES.length} Playable Browser Games</span>
         </div>
         <div className="footer-links">
           <a href="#games">Games</a>

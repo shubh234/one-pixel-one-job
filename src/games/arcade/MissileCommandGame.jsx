@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 560;
 const H = 380;
@@ -15,6 +16,7 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
     level: 1,
     tick: 0,
     ended: false,
+    fx: new ParticleFX(),
   });
 
   useEffect(() => {
@@ -95,6 +97,8 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
           if (st.explosions.some((ex) => Math.hypot(ex.x - m.x, ex.y - m.y) < ex.r + 4)) {
             st.score += 25;
             setScore(st.score);
+            st.fx.burst(m.x, m.y, '#fde047', 10);
+            st.fx.popup(m.x, m.y, '+25', '#38bdf8');
             const lvl = Math.floor(st.score / 200) + 1;
             if (lvl !== st.level) {
               st.level = lvl;
@@ -108,6 +112,8 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
             st.cities.forEach((c) => {
               if (c.alive && Math.abs(c.x - m.x) < 30) {
                 c.alive = false;
+                st.fx.triggerShake(8);
+                st.fx.burst(c.x, H - 24, '#ef4444', 18);
                 sound.play('hit');
               }
             });
@@ -124,6 +130,8 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
       }
 
       // Draw
+      ctx.save();
+      st.fx.applyShake(ctx);
       ctx.fillStyle = '#090910';
       ctx.fillRect(0, 0, W, H);
 
@@ -165,6 +173,8 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
         ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
         ctx.fill();
       });
+      st.fx.updateAndDraw(ctx, 1);
+      ctx.restore();
     };
 
     raf = requestAnimationFrame(loop);

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
+import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 580;
 const H = 340;
@@ -58,6 +59,7 @@ export function PixelPlatformerGame({ setScore, paused, onGameOver, setHudInfo }
       score: keepScore,
       lives,
       ended: false,
+      fx: new ParticleFX(),
     };
     setHudInfo({ lives, level: `${idx + 1}/3` });
   };
@@ -121,6 +123,8 @@ export function PixelPlatformerGame({ setScore, paused, onGameOver, setHudInfo }
             c.taken = true;
             st.score += 50;
             setScore(st.score);
+            st.fx.burst(c.x, c.y, '#facc15', 10);
+            st.fx.popup(c.x, c.y, '+50', '#facc15');
             sound.play('collect');
           }
         });
@@ -134,6 +138,8 @@ export function PixelPlatformerGame({ setScore, paused, onGameOver, setHudInfo }
               p.vy = -8;
               st.score += 100;
               setScore(st.score);
+              st.fx.burst(p.x + 11, p.y + 18, '#a855f7', 14);
+              st.fx.popup(p.x + 11, p.y, '+100', '#c6f432');
               sound.play('score');
             } else {
               st.lives -= 1;
@@ -201,6 +207,7 @@ export function PixelPlatformerGame({ setScore, paused, onGameOver, setHudInfo }
 
       // Player
       drawSprite(ctx, SPRITES.hero, PALETTE, st.player.x + 11, st.player.y + 13, 3);
+      st.fx.updateAndDraw(ctx, 1);
     };
 
     raf = requestAnimationFrame(loop);

@@ -146,6 +146,16 @@ export function SuikaMergeGame({ setScore, paused, onGameOver, setHudInfo }) {
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (paused || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      stateRef.current.aimX = Math.max(30, Math.min(W - 30, ((e.clientX - rect.left) / rect.width) * W));
+    };
+    window.addEventListener('pointermove', onMove);
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [paused]);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -153,10 +163,6 @@ export function SuikaMergeGame({ setScore, paused, onGameOver, setHudInfo }) {
         width={W}
         height={H}
         className="game-canvas"
-        onPointerMove={(e) => {
-          const rect = canvasRef.current.getBoundingClientRect();
-          stateRef.current.aimX = Math.max(30, Math.min(W - 30, ((e.clientX - rect.left) / rect.width) * W));
-        }}
         onPointerDown={drop}
       />
       <div className="touch-pad">

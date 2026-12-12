@@ -169,6 +169,23 @@ export function FruitSlicerGame({ setScore, paused, onGameOver, setHudInfo }) {
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
+  useEffect(() => {
+    const onMove = (e) => {
+      if (!stateRef.current.slicing || !canvasRef.current) return;
+      const p = toCanvas(e);
+      sliceAt(p.x, p.y);
+    };
+    const onUp = () => { stateRef.current.slicing = false; };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
+
   return (
     <div className="game-stage-wrap">
       <canvas
@@ -177,9 +194,6 @@ export function FruitSlicerGame({ setScore, paused, onGameOver, setHudInfo }) {
         height={H}
         className="game-canvas"
         onPointerDown={(e) => { stateRef.current.slicing = true; const p = toCanvas(e); sliceAt(p.x, p.y); }}
-        onPointerMove={(e) => { if (!stateRef.current.slicing) return; const p = toCanvas(e); sliceAt(p.x, p.y); }}
-        onPointerUp={() => { stateRef.current.slicing = false; }}
-        onPointerLeave={() => { stateRef.current.slicing = false; }}
       />
     </div>
   );
