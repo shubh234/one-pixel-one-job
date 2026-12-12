@@ -135,7 +135,7 @@ export function FlappyFlightGame({ setScore, paused, onGameOver, setHudInfo }) {
             st.ended = true;
             st.flash = 1;
             sound.play('hit');
-            onGameOver(st.score, 'Crashed into the ground!');
+            onGameOver(st.score, `${st.score >= 40 ? '🏆 PLATINUM' : st.score >= 30 ? '🥇 GOLD' : st.score >= 20 ? '🥈 SILVER' : st.score >= 10 ? '🥉 BRONZE' : 'No'} medal · ${'Crashed into the ground!'}`);
           }
         } else if (st.phase === 'dying') {
           st.vy = Math.min(11, st.vy + 0.45 * dt);
@@ -144,7 +144,7 @@ export function FlappyFlightGame({ setScore, paused, onGameOver, setHudInfo }) {
           if (st.birdY + 11 >= PLAY_H) {
             st.birdY = PLAY_H - 11;
             st.ended = true;
-            onGameOver(st.score, st.deathReason || 'Crashed!');
+            onGameOver(st.score, `${st.score >= 40 ? '🏆 PLATINUM' : st.score >= 30 ? '🥇 GOLD' : st.score >= 20 ? '🥈 SILVER' : st.score >= 10 ? '🥉 BRONZE' : 'No'} medal · ${st.deathReason || 'Crashed!'}`);
           }
         }
       }

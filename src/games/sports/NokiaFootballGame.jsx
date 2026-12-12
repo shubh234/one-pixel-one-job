@@ -311,7 +311,9 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo, di
           // Goalkeepers track ball Y inside goal box
           const trackGK = (gk, speed) => {
             const targetY = Math.max(GOAL_TOP + 8, Math.min(GOAL_BOT - 8, st.ball.y));
-            gk.y += Math.sign(targetY - gk.y) * Math.min(Math.abs(targetY - gk.y), speed * dt);
+            const incoming = (gk === st.gkB ? st.ball.vx : -st.ball.vx) > 4 && Math.abs(st.ball.x - gk.x) < 120;
+            const v = incoming ? speed * 1.6 : speed; // dive at a shot
+            gk.y += Math.sign(targetY - gk.y) * Math.min(Math.abs(targetY - gk.y), v * dt);
           };
           trackGK(st.gkA, 2.2);
           trackGK(st.gkB, (2.1 + Math.min(0.8, (st.level - 1) * 0.2)) * dm);

@@ -141,7 +141,8 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo, dif
       st.totalScore += runsAdded * 25;
       st.ballsLeft -= 1;
       setScore(st.totalScore);
-      st.banner = { text: bannerText, sub: bannerSub, timer: 62 };
+      const need = Math.max(0, st.target - st.runs);
+      st.banner = { text: bannerText, sub: bannerSub || (need > 0 && st.ballsLeft > 0 ? `NEED ${need} OFF ${st.ballsLeft} BALLS` : ''), timer: 62 };
 
       if (st.runs >= st.target) {
         st.level += 1;

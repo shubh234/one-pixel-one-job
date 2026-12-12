@@ -340,6 +340,7 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
               sound.play('powerUp');
               return;
             }
+            if (!st.replayGiven && st.score >= 25000) { st.replayGiven = true; st.lives += 1; st.popups.push({ x: 184, y: H - 130, text: 'REPLAY! EXTRA BALL', life: 60 }); }
             st.lives -= 1;
             st.mult = 1;
             setHudInfo({ lives: st.lives, level: '1X' });
