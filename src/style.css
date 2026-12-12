@@ -1661,13 +1661,38 @@ button {
   text-align: center;
 }
 
+.touch-controls,
+.touch-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 440px;
+  touch-action: none;
+  user-select: none;
+}
+
 .touch-controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.touch-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
   flex-wrap: wrap;
-  touch-action: none;
+}
+
+.touch-btn.wide {
+  min-width: 112px;
+  flex: 1 1 auto;
+  max-width: 200px;
 }
 
 .touch-dpad {
@@ -1836,32 +1861,118 @@ button {
     grid-template-columns: 1fr;
   }
   .fs-hud {
+    flex-wrap: wrap;
+    gap: 8px;
     padding: 8px 10px;
+  }
+  .fs-hud-left {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
   }
   .fs-exit-btn {
     padding: 7px 9px;
     font-size: 9px;
-  }
-  .hud-chip {
-    min-width: 50px;
-    padding: 3px 6px;
-  }
-  .hud-chip strong {
-    font-size: 12px;
+    flex-shrink: 0;
   }
   .fs-title-group {
+    gap: 7px;
+    min-width: 0;
+  }
+  .fs-game-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .fs-title-group h1 {
+    font-size: 11px;
+  }
+  .fs-cat-tag {
     display: none;
+  }
+  .fs-hud-right {
+    flex-shrink: 0;
+    gap: 5px;
+  }
+  .hud-icon-btn {
+    padding: 7px 8px;
+    border-radius: 8px;
+  }
+  .fs-hud-center {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .hud-chip {
+    flex-direction: row;
+    gap: 5px;
+    min-width: 0;
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
+  .hud-chip small {
+    font-size: 8px;
+  }
+  .hud-chip strong {
+    font-size: 11px;
+  }
+  .fs-stage {
+    padding: 8px;
+    align-items: stretch;
+  }
+  .fs-layout {
+    gap: 8px;
+    align-items: stretch;
+  }
+  .fs-cabinet-frame {
+    justify-content: center;
+  }
+  .game-wrap {
+    gap: 8px;
+  }
+  .game-status-bar {
+    font-size: 11px;
+    padding: 0 4px;
   }
   .board-panel {
     padding: 12px 10px;
     max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 120px);
+  }
+  .touch-pad {
+    gap: 6px;
+  }
+  .touch-row {
+    gap: 6px;
   }
   .touch-btn {
     min-width: 52px;
-    height: 44px;
-    font-size: 11px;
+    height: 46px;
+    padding: 0 11px;
+    font-size: 10px;
+  }
+  .touch-btn.wide {
+    min-width: 108px;
+    height: 46px;
+    background: var(--lime);
+    color: #17121f;
   }
   .game-canvas {
-    max-height: calc(100dvh - 210px);
+    max-height: min(56dvh, calc(100dvh - 235px));
+    border-width: 2px;
+    border-radius: 10px;
+    box-shadow: 0 4px 0 0 var(--ink);
+  }
+  .fs-dialog {
+    width: min(360px, calc(100vw - 24px));
+    padding: 18px 16px;
+  }
+  .fs-dialog h2 {
+    font-size: 18px;
+  }
+  .fs-footer {
+    display: none;
   }
 }
