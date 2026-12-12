@@ -10,6 +10,7 @@ import {
   VolumeX,
   Clock,
   HelpCircle,
+  Share2,
   X,
 } from 'lucide-react';
 import { PixelIcon } from './PixelArt';
@@ -84,6 +85,18 @@ export function FullscreenGame({
     setHudInfo({});
     setRunId((r) => r + 1);
   }, []);
+
+  const handleShareScore = useCallback(() => {
+    if (!gameOver) return;
+    sound.play('click');
+    const url = window.location.origin;
+    const text = `I scored ${gameOver.finalScore.toLocaleString()} in ${game.name}! Play now at ${url}`;
+    window.open(
+      `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+  }, [gameOver, game.name]);
 
   const requestExit = useCallback(() => {
     sound.play('click');
@@ -400,6 +413,9 @@ export function FullscreenGame({
               <div className="dialog-actions">
                 <button className="pixel-btn primary-btn" onClick={handleRestart}>
                   <RotateCcw size={14} /> Play Again
+                </button>
+                <button className="pixel-btn btn-lime" onClick={handleShareScore}>
+                  <Share2 size={14} /> Share on X
                 </button>
                 <button className="pixel-btn" onClick={onClose}>
                   Back to Arcade

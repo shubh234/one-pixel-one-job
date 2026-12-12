@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shuffle, Trophy, Volume2, VolumeX, Gamepad2 } from 'lucide-react';
+import { Coffee, Shuffle, Trophy, Volume2, VolumeX, Gamepad2 } from 'lucide-react';
 import { sound } from '../utils/sound';
 
 export function Navbar({ view, setView, onRandomGame, soundOn, onToggleSound, theme, onSetTheme }) {
@@ -82,6 +82,18 @@ export function Navbar({ view, setView, onRandomGame, soundOn, onToggleSound, th
         >
           {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
         </button>
+
+        <a
+          href="https://buymeacoffee.com/shubhamr75p"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pixel-btn sm-btn bmc-btn"
+          title="Buy me a coffee"
+          onClick={() => sound.play('click')}
+        >
+          <Coffee size={14} />
+          <span className="bmc-label">Buy me a coffee</span>
+        </a>
 
         <button
           className="pixel-btn btn-lime sm-btn"

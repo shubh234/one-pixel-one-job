@@ -398,7 +398,18 @@ export default function App() {
                   </div>
                   <div className="pillar">
                     <strong>Credits</strong>
-                    <span>Original HTML5 Canvas, SVG pixel art, and Web Audio 8-bit synth built with React &amp; Vite.</span>
+                    <span>
+                      Original HTML5 Canvas, SVG pixel art, and Web Audio 8-bit synth. Made by{' '}
+                      <a
+                        href="https://x.com/shubhdev23"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--ink)', fontWeight: 700 }}
+                      >
+                        Shubham
+                      </a>
+                      .
+                    </span>
                   </div>
                 </div>
               </div>
@@ -411,11 +422,29 @@ export default function App() {
         <div className="footer-left">
           <strong>90s ARCADE</strong>
           <span>· {GAMES.length} Playable Browser Games</span>
+          <span>
+            · Made by{' '}
+            <a
+              href="https://x.com/shubhdev23"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: 'var(--ink)', fontWeight: 700, textDecoration: 'underline' }}
+            >
+              Shubham
+            </a>
+          </span>
         </div>
         <div className="footer-links">
           <a href="#games">Games</a>
           <a href="#about">About</a>
           <a href="#about">Privacy (Local Only)</a>
+          <a
+            href="https://buymeacoffee.com/shubhamr75p"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Buy Me a Coffee
+          </a>
           <button
             onClick={() => {
               sound.play('click');

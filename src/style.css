@@ -163,6 +163,18 @@ button {
   box-shadow: 0 3px 0 0 var(--ink);
 }
 
+.bmc-btn {
+  text-decoration: none;
+  background: var(--card);
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .bmc-label {
+    display: none;
+  }
+}
+
 .theme-switch {
   display: inline-flex;
   border: 2px solid var(--ink);
