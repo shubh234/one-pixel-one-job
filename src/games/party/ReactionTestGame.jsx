@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 export function ReactionTestGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [phase, setPhase] = useState('wait'); // 'wait' | 'go' | 'result'
   const [round, setRound] = useState(1);
   const [ms, setMs] = useState(null);
   const goTimeRef = useRef(0);
+
+  useKeyDown((e) => {
+    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) tap(); }
+  });
 
   useEffect(() => {
     setHudInfo({ level: `RND ${round}/5` });

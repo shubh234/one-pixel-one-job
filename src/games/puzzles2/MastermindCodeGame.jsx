@@ -19,7 +19,7 @@ export function MastermindCodeGame({ score, setScore, paused, onGameOver, setHud
   const [history, setHistory] = useState([]);
 
   useEffect(() => {
-    setHudInfo({ lives: 8 - history.length, level: 1 });
+    setHudInfo({ lives: 8 - history.length, livesLabel: 'TRIES', level: 1 });
   }, [history.length, setHudInfo]);
 
   const cyclePeg = (i) => {

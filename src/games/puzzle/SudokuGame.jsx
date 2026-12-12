@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 const SOLVED = [
   [5,3,4,6,7,8,9,1,2],
@@ -22,6 +23,17 @@ export function SudokuGame({ score, setScore, paused, onGameOver, setHudInfo }) 
   const [board, setBoard] = useState(() => fixed.map((r) => [...r]));
   const [sel, setSel] = useState(null);
   const [mistakes, setMistakes] = useState(0);
+
+  useKeyDown((e) => {
+    if (paused) return;
+    if (/^[1-9]$/.test(e.key)) { e.preventDefault(); enterNum(Number(e.key)); return; }
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (d) {
+      e.preventDefault();
+      const [r, c] = sel || [0, 0];
+      setSel([Math.max(0, Math.min(8, r + (sel ? d[0] : 0))), Math.max(0, Math.min(8, c + (sel ? d[1] : 0)))]);
+    }
+  });
 
   useEffect(() => {
     setHudInfo({ lives: 3 - mistakes, level: 1 });

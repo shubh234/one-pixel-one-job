@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 const PROMPTS = [
   'INSERT COIN TO CONTINUE',
@@ -13,7 +14,7 @@ const PROMPTS = [
 export function TypingSprintGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [idx, setIdx] = useState(0);
   const [typed, setTyped] = useState('');
-  const [timeLeft, setTimeLeft] = useState(40);
+  const [timeLeft, setTimeLeft] = useCountdown(40, paused, () => onGameOver(score, `Typed ${Math.round(score / 100)} arcade phrases in 40s!`));
   const inputRef = useRef(null);
 
   const target = PROMPTS[idx];
@@ -23,23 +24,9 @@ export function TypingSprintGame({ score, setScore, paused, onGameOver, setHudIn
   }, [idx, setHudInfo]);
 
   useEffect(() => {
-    if (!paused) inputRef.current?.focus();
+    if (!paused) inputRef.current?.focus({ preventScroll: true });
   }, [paused]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Typed ${idx} arcade phrases in 40s!`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, idx, onGameOver]);
 
   const onChange = (e) => {
     if (paused) return;

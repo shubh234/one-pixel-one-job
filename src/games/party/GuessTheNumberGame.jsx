@@ -10,7 +10,7 @@ export function GuessTheNumberGame({ score, setScore, paused, onGameOver, setHud
   const [hint, setHint] = useState('PICK A NUMBER FROM 1 TO 100');
 
   useEffect(() => {
-    setHudInfo({ lives: triesLeft, level: 1 });
+    setHudInfo({ lives: triesLeft, livesLabel: 'TRIES', level: 1 });
   }, [triesLeft, setHudInfo]);
 
   const submit = (e) => {

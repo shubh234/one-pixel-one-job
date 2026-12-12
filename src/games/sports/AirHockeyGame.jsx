@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -7,8 +8,10 @@ const W = 400;
 const H = 480;
 const GOAL_HALF = 58;
 
-export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
+  const keysRef = useRef({});
   const stateRef = useRef({
     player: { x: W / 2, y: H - 74, r: 22, vx: 0, vy: 0 },
     cpu: { x: W / 2, y: 74, r: 22, vx: 0, vy: 0 },
@@ -31,12 +34,10 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
     const nx = ((clientX - rect.left) / rect.width) * W;
     const ny = ((clientY - rect.top) / rect.height) * H;
     const pl = stateRef.current.player;
-    const clx = Math.max(pl.r + 12, Math.min(W - pl.r - 12, nx));
-    const cly = Math.max(H / 2 + pl.r + 4, Math.min(H - pl.r - 12, ny));
-    pl.vx = clx - pl.x;
-    pl.vy = cly - pl.y;
-    pl.x = clx;
-    pl.y = cly;
+    // Store a target; the game loop sweeps the mallet toward it in small sub-steps so fast
+    // flicks can't tunnel through the puck, and velocity naturally drops to 0 when the pointer rests.
+    pl.tx = Math.max(pl.r + 12, Math.min(W - pl.r - 12, nx));
+    pl.ty = Math.max(H / 2 + pl.r + 4, Math.min(H - pl.r - 12, ny));
   };
 
   useEffect(() => {
@@ -81,6 +82,13 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
       if (!paused) {
         if (st.goalFreeze > 0) {
           st.goalFreeze -= dt;
+          // Let the player reposition freely during the post-goal pause (puck is at centre, out of reach)
+          if (st.player.tx !== undefined) {
+            st.player.x = st.player.tx;
+            st.player.y = st.player.ty;
+          }
+          st.player.vx = 0;
+          st.player.vy = 0;
         } else {
           const cpu = st.cpu;
           const p = st.puck;
@@ -89,8 +97,8 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
           const targetY = puckInCorner ? 88 : (p.y < H / 2 && p.vy < 0 && p.y > cpu.y ? Math.max(46, Math.min(H / 2 - 30, p.y - 12)) : 74);
           const dxC = targetX - cpu.x;
           const dyC = targetY - cpu.y;
-          cpu.vx = Math.sign(dxC) * Math.min(Math.abs(dxC), 3.6 * dt);
-          cpu.vy = Math.sign(dyC) * Math.min(Math.abs(dyC), 2.8 * dt);
+          cpu.vx = Math.sign(dxC) * Math.min(Math.abs(dxC), 3.6 * dm * dt);
+          cpu.vy = Math.sign(dyC) * Math.min(Math.abs(dyC), 2.8 * dm * dt);
           cpu.x = Math.max(cpu.r + 12, Math.min(W - cpu.r - 12, cpu.x + cpu.vx));
           cpu.y = Math.max(cpu.r + 12, Math.min(H / 2 - cpu.r - 4, cpu.y + cpu.vy));
 
@@ -102,8 +110,34 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
           p.vx *= Math.pow(0.996, dt);
           p.vy *= Math.pow(0.996, dt);
 
-          collideMallet(st.player, true);
+          // Sweep the player's mallet toward the pointer target in sub-steps (anti-tunnelling)
+          const pl = st.player;
+          const k = keysRef.current;
+          const kx = (k.ArrowRight || k.d ? 1 : 0) - (k.ArrowLeft || k.a ? 1 : 0);
+          const ky = (k.ArrowDown || k.s ? 1 : 0) - (k.ArrowUp || k.w ? 1 : 0);
+          if (kx || ky) {
+            const kl = Math.hypot(kx, ky);
+            pl.tx = Math.max(pl.r + 12, Math.min(W - pl.r - 12, (pl.tx ?? pl.x) + (kx / kl) * 6.5 * dt));
+            pl.ty = Math.max(H / 2 + pl.r + 4, Math.min(H - pl.r - 12, (pl.ty ?? pl.y) + (ky / kl) * 6.5 * dt));
+          }
+          const tx = pl.tx ?? pl.x;
+          const ty = pl.ty ?? pl.y;
+          const mdx = tx - pl.x;
+          const mdy = ty - pl.y;
+          const mDist = Math.hypot(mdx, mdy);
+          const steps = Math.max(1, Math.ceil(mDist / 8));
+          pl.vx = mdx / Math.max(dt, 0.5);
+          pl.vy = mdy / Math.max(dt, 0.5);
+          for (let i = 0; i < steps; i++) {
+            pl.x += mdx / steps;
+            pl.y += mdy / steps;
+            collideMallet(pl, true);
+          }
           collideMallet(st.cpu, false);
+
+          // Hard cap so a wild flick can't launch the puck through the CPU mallet or walls
+          const capSpd = Math.hypot(p.vx, p.vy);
+          if (capSpd > 13) { p.vx = (p.vx / capSpd) * 13; p.vy = (p.vy / capSpd) * 13; }
 
           // Minimum puck speed floor so puck never stalls mid-rink
           const curSpd = Math.hypot(p.vx, p.vy);
@@ -222,6 +256,17 @@ export function AirHockeyGame({ setScore, paused, onGameOver, setHudInfo }) {
       st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
+
+  useEffect(() => {
+    const down = (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
+      keysRef.current[e.key] = true;
+    };
+    const up = (e) => { keysRef.current[e.key] = false; };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, []);
 
   useEffect(() => {
     const onWinMove = (e) => movePlayer(e.clientX, e.clientY);

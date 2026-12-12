@@ -118,9 +118,27 @@ export function BrickBreakerGame({ setScore, paused, onGameOver, setHudInfo }) {
         if (st.shotCd > 0) st.shotCd -= dt;
         if (st.wideTimer > 0) {
           st.wideTimer -= dt;
-          if (st.wideTimer <= 0) st.pw = 96;
+          if (st.wideTimer <= 0) { st.px += (st.pw - 96) / 2; st.pw = 96; }
         }
-        if (st.laserTimer > 0) st.laserTimer -= dt;
+        if (st.laserTimer > 0) {
+          st.laserTimer -= dt;
+          // Auto-fire twin lasers while the LASER power-up is active (Space still fires instantly)
+          if (st.shotCd <= 0) {
+            st.lasers.push({ x: st.px + 6, y: H - 30 }, { x: st.px + st.pw - 6, y: H - 30 });
+            st.shotCd = 24;
+            sound.play('shoot');
+          }
+        }
+
+        // Keep balls from settling into a near-horizontal loop
+        st.balls.forEach((ball) => {
+          const sp = Math.hypot(ball.vx, ball.vy);
+          if (sp > 0 && Math.abs(ball.vy) < sp * 0.32) {
+            ball.vy = Math.sign(ball.vy || -1) * sp * 0.32;
+            ball.vx = Math.sign(ball.vx || 1) * Math.sqrt(Math.max(0, sp * sp - ball.vy * ball.vy));
+          }
+          if (sp > 0 && sp < 3) { ball.vx *= 3 / sp; ball.vy *= 3 / sp; }
+        });
 
         const left = keysRef.current.ArrowLeft || keysRef.current.a || keysRef.current.touchLeft;
         const right = keysRef.current.ArrowRight || keysRef.current.d || keysRef.current.touchRight;
@@ -145,6 +163,7 @@ export function BrickBreakerGame({ setScore, paused, onGameOver, setHudInfo }) {
           if (p.y + 10 >= H - 28 && p.y - 10 <= H - 14 && p.x >= st.px && p.x <= st.px + st.pw) {
             sound.play('powerUp');
             if (p.id === 'WIDE') {
+              if (st.pw !== 136) st.px = Math.max(0, Math.min(W - 136, st.px - 20));
               st.pw = 136;
               st.wideTimer = 480;
             } else if (p.id === 'LASER') {
@@ -193,10 +212,22 @@ export function BrickBreakerGame({ setScore, paused, onGameOver, setHudInfo }) {
           for (const b of st.bricks) {
             if (b.hp <= 0) continue;
             if (ball.x + 7 > b.x && ball.x - 7 < b.x + b.w && ball.y + 7 > b.y && ball.y - 7 < b.y + b.h) {
-              const overlapX = Math.min(ball.x + 7 - b.x, b.x + b.w - (ball.x - 7));
-              const overlapY = Math.min(ball.y + 7 - b.y, b.y + b.h - (ball.y - 7));
-              if (overlapX < overlapY) ball.vx *= -1;
-              else ball.vy *= -1;
+              // Resolve along the axis of least penetration, push the ball out of the brick and
+              // only reflect if it is moving into that face (prevents double-flips / tunnelling rows).
+              const penL = ball.x + 7 - b.x;
+              const penR = b.x + b.w - (ball.x - 7);
+              const penT = ball.y + 7 - b.y;
+              const penB = b.y + b.h - (ball.y - 7);
+              const overlapX = Math.min(penL, penR);
+              const overlapY = Math.min(penT, penB);
+              if (overlapX < overlapY) {
+                if (penL < penR) { ball.x = b.x - 7; ball.vx = -Math.abs(ball.vx); }
+                else { ball.x = b.x + b.w + 7; ball.vx = Math.abs(ball.vx); }
+              } else if (penT < penB) {
+                ball.y = b.y - 7; ball.vy = -Math.abs(ball.vy);
+              } else {
+                ball.y = b.y + b.h + 7; ball.vy = Math.abs(ball.vy);
+              }
               hitBrick(st, b);
               break;
             }
@@ -215,6 +246,7 @@ export function BrickBreakerGame({ setScore, paused, onGameOver, setHudInfo }) {
             return;
           }
           st.pw = 96;
+          st.wideTimer = 0;
           st.laserTimer = 0;
           st.balls = [{ x: st.px + st.pw / 2, y: H - 54, vx: 3.4, vy: -3.9, trail: [] }];
         }

@@ -135,3 +135,83 @@ export function formatDuration(totalSeconds) {
   if (mins > 0) return `${mins}m ${secs}s`;
   return `${secs}s`;
 }
+
+// ---------- Daily Challenge (same game for everyone on a given day, no backend) ----------
+const DAILY_KEY = 'arcade_daily';
+
+export function todayKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function hashString(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+export function pickDailyGame(games, date = new Date()) {
+  const pool = games.filter((g) => !g.noDaily);
+  return pool[hashString(`playretro-${todayKey(date)}`) % pool.length];
+}
+
+export function getDailyState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}');
+    return { streak: 0, best: 0, lastDay: null, todayScore: 0, todayDay: null, ...raw };
+  } catch {
+    return { streak: 0, best: 0, lastDay: null, todayScore: 0, todayDay: null };
+  }
+}
+
+// Record a finished daily run. A streak grows when you play the daily on consecutive days.
+export function recordDailyRun(score) {
+  const st = getDailyState();
+  const today = todayKey();
+  const yesterday = todayKey(new Date(Date.now() - 86400000));
+  if (st.lastDay !== today) {
+    st.streak = st.lastDay === yesterday ? st.streak + 1 : 1;
+    st.lastDay = today;
+    st.todayScore = 0;
+  }
+  st.todayDay = today;
+  st.todayScore = Math.max(st.todayScore || 0, score || 0);
+  st.best = Math.max(st.best || 0, st.streak);
+  try { localStorage.setItem(DAILY_KEY, JSON.stringify(st)); } catch {}
+  return st;
+}
+
+// Current streak shown on the homepage (drops to 0 once a day is missed).
+export function getLiveStreak() {
+  const st = getDailyState();
+  const today = todayKey();
+  const yesterday = todayKey(new Date(Date.now() - 86400000));
+  if (st.lastDay === today || st.lastDay === yesterday) return st;
+  return { ...st, streak: 0 };
+}
+
+// ---------- Per-game difficulty ----------
+const DIFF_KEY = 'arcade_difficulty';
+export function getDifficulty(gameId) {
+  try { return JSON.parse(localStorage.getItem(DIFF_KEY) || '{}')[gameId] || 'normal'; } catch { return 'normal'; }
+}
+export function setDifficulty(gameId, level) {
+  try {
+    const all = JSON.parse(localStorage.getItem(DIFF_KEY) || '{}');
+    all[gameId] = level;
+    localStorage.setItem(DIFF_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+// ---------- Homepage view prefs ----------
+export function getViewPrefs() {
+  try { return { sort: 'top', compact: false, ...JSON.parse(localStorage.getItem('arcade_view') || '{}') }; } catch { return { sort: 'top', compact: false }; }
+}
+export function setViewPrefs(p) {
+  try { localStorage.setItem('arcade_view', JSON.stringify(p)); } catch {}
+}

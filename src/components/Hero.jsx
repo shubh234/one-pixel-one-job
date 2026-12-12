@@ -3,6 +3,7 @@ import { ArrowDown, Play } from 'lucide-react';
 import { HeroArcadeCabinet, PixelIcon } from './PixelArt';
 import { sound } from '../utils/sound';
 import { getPlayerName } from '../utils/storage';
+import { GAMES } from '../data/games';
 
 export function Hero({ onPlayNow, onExplore, totalPlays }) {
   const playerName = useMemo(() => getPlayerName(), []);
@@ -12,7 +13,7 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
         <div className="hero-text">
           <div className="hero-badge">
             <span className="blink-dot" />
-            <span className="pix">{playerName} READY · 117 GAMES</span>
+            <span className="pix">{playerName} READY · {GAMES.length} GAMES</span>
           </div>
           <h1 id="hero-lede">
             Insert coin.
@@ -41,7 +42,7 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
                 onExplore();
               }}
             >
-              <span>Explore 117 Games</span>
+              <span>Explore {GAMES.length} Games</span>
               <ArrowDown size={15} />
             </button>
           </div>
@@ -60,10 +61,10 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
 
         <div className="hero-visual">
           <div className="float-sprite sprite-1" aria-hidden="true">
-            <PixelIcon art="maze-chase" size={32} />
+            <PixelIcon art="pacman" size={32} />
           </div>
           <div className="float-sprite sprite-2" aria-hidden="true">
-            <PixelIcon art="space-invaders" size={32} />
+            <PixelIcon art="invaders" size={32} />
           </div>
           <div className="float-sprite sprite-3" aria-hidden="true">
             <PixelIcon art="super-plumber-bros" size={32} />

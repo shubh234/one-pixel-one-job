@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 function makeSolved() {
   return [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0];
@@ -27,6 +28,19 @@ export function SlidingPuzzleGame({ score, setScore, paused, onGameOver, setHudI
   const [tiles, setTiles] = useState(() => makeShuffled());
   const [moves, setMoves] = useState(0);
 
+  useKeyDown((e) => {
+    if (paused) return;
+    const empty = tiles.indexOf(0);
+    const r = Math.floor(empty / 4);
+    const c = empty % 4;
+    let src = -1;
+    if (e.key === 'ArrowLeft' && c < 3) src = empty + 1;
+    else if (e.key === 'ArrowRight' && c > 0) src = empty - 1;
+    else if (e.key === 'ArrowUp' && r < 3) src = empty + 4;
+    else if (e.key === 'ArrowDown' && r > 0) src = empty - 4;
+    if (src >= 0) { e.preventDefault(); slide(src); }
+  });
+
   useEffect(() => {
     setHudInfo({ level: `MOVES ${moves}` });
   }, [moves, setHudInfo]);
@@ -45,12 +59,13 @@ export function SlidingPuzzleGame({ score, setScore, paused, onGameOver, setHudI
     setTiles(next);
     const nm = moves + 1;
     setMoves(nm);
-    setScore(score + 5);
     sound.play('click');
 
     if (next.every((v, i) => v === (i === 15 ? 0 : i + 1))) {
       sound.play('levelUp');
-      onGameOver(Math.max(150, 800 - nm * 5), `Solved 15-Puzzle in ${nm} moves!`, 'PUZZLE SOLVED!');
+      const final = Math.max(150, 800 - nm * 5);
+      setScore(final);
+      onGameOver(final, `Solved 15-Puzzle in ${nm} moves!`, 'PUZZLE SOLVED!');
     }
   };
 

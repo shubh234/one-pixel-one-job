@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
+import { useCountdown } from '../../utils/useCountdown';
 
 const PAL = [
   { name: 'RED', hex: '#ef4444' },
@@ -18,26 +20,18 @@ function makeRound() {
 export function ColorMatchGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [round, setRound] = useState(() => makeRound());
   const [streak, setStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(35);
+
+  useKeyDown((e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'y' || k === '1') { e.preventDefault(); answer(true); }
+    else if (k === 'arrowright' || k === 'n' || k === '2') { e.preventDefault(); answer(false); }
+  });
+  const [timeLeft, setTimeLeft] = useCountdown(35, paused, () => onGameOver(score, `Color Match complete! Best streak: ${streak}`));
 
   useEffect(() => {
     setHudInfo({ level: Math.floor(streak / 4) + 1 });
   }, [streak, setHudInfo]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Color Match complete! Best streak: ${streak}`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, streak, onGameOver]);
 
   const answer = (yes) => {
     if (paused) return;

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { startFixedStepLoop } from '../../utils/gameLoop';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -58,10 +59,8 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    let raf;
 
     const loop = () => {
-      raf = requestAnimationFrame(loop);
       const st = stateRef.current;
       if (st.ended) return;
 
@@ -172,8 +171,7 @@ export function GalagaGame({ setScore, paused, onGameOver, setHudInfo }) {
       st.fx.updateAndDraw(ctx, 1);
     };
 
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return startFixedStepLoop(loop);
   }, [paused, onGameOver, setScore, setHudInfo]);
 
   return (

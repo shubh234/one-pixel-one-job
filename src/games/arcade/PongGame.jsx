@@ -1,13 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 540;
 const H = 360;
 
-export function PongGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function PongGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
   const keysRef = useRef({});
   const stateRef = useRef({
     py: H / 2 - 38,
@@ -48,7 +50,7 @@ export function PongGame({ setScore, paused, onGameOver, setHudInfo }) {
 
         // CPU paddle
         const cCenter = st.cy + 38;
-        st.cy += Math.sign(st.ball.y - cCenter) * Math.min(Math.abs(st.ball.y - cCenter), (3.1 + st.pPts * 0.25) * dt);
+        st.cy += Math.sign(st.ball.y - cCenter) * Math.min(Math.abs(st.ball.y - cCenter), (3.1 + st.pPts * 0.25) * dm * dt);
         st.cy = Math.max(8, Math.min(H - 84, st.cy));
 
         const b = st.ball;

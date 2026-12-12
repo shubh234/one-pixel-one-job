@@ -49,8 +49,29 @@ export function BomberArenaGame({ score, setScore, paused, onGameOver }) {
     const id = Date.now() + Math.random();
     setBombs((prev) => [...prev, { id, x: bx, y: by }]);
     sound.play('click');
+    fusesRef.current.push({ id, bx, by, left: 1400 });
+  };
 
-    setTimeout(() => {
+  // Bomb fuses tick only while the game is running, and stop on unmount/restart
+  // (a stray setTimeout used to explode during pause or end a freshly restarted run).
+  const fusesRef = useRef([]);
+  const explodeRef = useRef(null);
+  useEffect(() => {
+    if (paused) return undefined;
+    const t = setInterval(() => {
+      const due = [];
+      fusesRef.current = fusesRef.current.filter((fz) => {
+        fz.left -= 100;
+        if (fz.left <= 0) { due.push(fz); return false; }
+        return true;
+      });
+      due.forEach((fz) => explodeRef.current?.(fz));
+    }, 100);
+    return () => clearInterval(t);
+  }, [paused]);
+
+  explodeRef.current = ({ id, bx, by }) => {
+    {
       setBombs((prev) => prev.filter((b) => b.id !== id));
       const { grid: g, player: p, enemies: ens, score: sc } = stateRef.current;
       const blast = [[bx, by]];
@@ -96,7 +117,7 @@ export function BomberArenaGame({ score, setScore, paused, onGameOver }) {
       } else if (nextEnemies.length === 0) {
         onGameOver(sc + gained + 250, 'All arena monsters defeated!', 'ARENA CLEARED!');
       }
-    }, 1400);
+    }
   };
 
   useEffect(() => {

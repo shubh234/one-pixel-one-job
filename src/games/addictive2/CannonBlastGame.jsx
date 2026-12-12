@@ -40,7 +40,7 @@ export function CannonBlastGame({ setScore, paused, onGameOver, setHudInfo }) {
   });
 
   useEffect(() => {
-    setHudInfo({ level: 1, lives: 6 });
+    setHudInfo({ level: 1, lives: 6, livesLabel: 'SHOTS' });
   }, [setHudInfo]);
 
   const fire = () => {
@@ -106,11 +106,11 @@ export function CannonBlastGame({ setScore, paused, onGameOver, setHudInfo }) {
             st.level += 1;
             st.shotsLeft = 6;
             st.blocks = makeCastle(st.level);
-            setHudInfo({ level: st.level, lives: st.shotsLeft });
+            setHudInfo({ level: st.level, lives: st.shotsLeft, livesLabel: 'SHOTS' });
             sound.play('levelUp');
           } else {
             st.shotsLeft -= 1;
-            setHudInfo({ level: st.level, lives: st.shotsLeft });
+            setHudInfo({ level: st.level, lives: st.shotsLeft, livesLabel: 'SHOTS' });
             if (st.shotsLeft <= 0) {
               st.ended = true;
               sound.play('hit');

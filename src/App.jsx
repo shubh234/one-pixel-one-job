@@ -1,7 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
+  CalendarDays,
   Flame,
+  LayoutGrid,
+  Rows3,
   Heart,
   History,
   Search,
@@ -21,6 +24,11 @@ import {
   recordGameOpen,
   saveHighScore,
   toggleFavorite,
+  pickDailyGame,
+  getLiveStreak,
+  recordDailyRun,
+  getViewPrefs,
+  setViewPrefs,
 } from './utils/storage';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -63,6 +71,19 @@ const TOP_SLUGS = [
   'pong',
 ];
 
+const gameFromPath = () => {
+  const m = window.location.pathname.match(/^\/play\/([a-z0-9-]+)\/?$/);
+  return m ? GAMES.find((g) => g.slug === m[1]) || null : null;
+};
+
+const SORTS = [
+  { id: 'top', label: 'Top picks' },
+  { id: 'played', label: 'Most played' },
+  { id: 'best', label: 'My records' },
+  { id: 'az', label: 'A–Z' },
+  { id: 'newest', label: 'Newest' },
+];
+
 const rankScore = (g) => {
   const idx = TOP_SLUGS.indexOf(g.slug);
   if (idx !== -1) return idx;
@@ -71,7 +92,11 @@ const rankScore = (g) => {
 
 export default function App() {
   const [view, setView] = useState('home'); // 'home' | 'leaderboard'
-  const [activeGame, setActiveGame] = useState(null);
+  const [activeGame, setActiveGame] = useState(() => gameFromPath());
+  const [activeIsDaily, setActiveIsDaily] = useState(false);
+  const [streak, setStreak] = useState(() => getLiveStreak());
+  const [viewPrefs, setViewPrefsState] = useState(() => getViewPrefs());
+  const dailyGame = useMemo(() => pickDailyGame(GAMES), []);
   const [category, setCategory] = useState('All');
   const [shelfFilter, setShelfFilter] = useState('all'); // 'all' | 'popular' | 'new' | 'favorites'
   const [query, setQuery] = useState('');
@@ -97,17 +122,73 @@ export default function App() {
     sound.toggle();
   }, []);
 
-  const openGame = useCallback((game) => {
+  const updateView = useCallback((patch) => {
+    setViewPrefsState((prev) => {
+      const next = { ...prev, ...patch };
+      setViewPrefs(next);
+      return next;
+    });
+  }, []);
+
+  // Every game has its own shareable URL: /play/<slug>
+  const openGame = useCallback((game, opts = {}) => {
     const res = recordGameOpen(game.id);
     setRecentIds(res.recent);
     setTotalPlays(res.totalPlays);
     setPlayCounts(res.counts);
+    setActiveIsDaily(Boolean(opts.daily));
     setActiveGame(game);
+    const path = `/play/${game.slug}`;
+    if (window.location.pathname !== path) {
+      const fromHome = !gameFromPath();
+      window.history[fromHome ? 'pushState' : 'replaceState']({ playretro: true, fromHome }, '', path);
+    }
   }, []);
 
   const closeGame = useCallback(() => {
     setActiveGame(null);
+    setActiveIsDaily(false);
     setPlayTime(getPlayTime());
+    if (gameFromPath()) {
+      if (window.history.state?.fromHome) window.history.back();
+      else window.history.replaceState({}, '', '/');
+    }
+  }, []);
+
+  // Browser back/forward opens or closes the matching game
+  useEffect(() => {
+    const onPop = () => {
+      const g = gameFromPath();
+      setActiveGame(g);
+      if (!g) {
+        setActiveIsDaily(false);
+        setPlayTime(getPlayTime());
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Count a direct visit to /play/<slug> as a play
+  useEffect(() => {
+    const g = gameFromPath();
+    if (g) {
+      const res = recordGameOpen(g.id);
+      setRecentIds(res.recent);
+      setTotalPlays(res.totalPlays);
+      setPlayCounts(res.counts);
+    }
+  }, []);
+
+  // Page title follows the open game (nice for tabs, history and shared links)
+  useEffect(() => {
+    document.title = activeGame
+      ? `${activeGame.name} — Play free on PlayRetro`
+      : `PlayRetro — Play ${GAMES.length} classic & pixel games in your browser`;
+  }, [activeGame]);
+
+  const handleDailyFinish = useCallback((score) => {
+    setStreak(recordDailyRun(score));
   }, []);
 
   const handleSaveScore = useCallback((gameId, score) => {
@@ -143,8 +224,16 @@ export default function App() {
         return false;
       }
       return true;
-    }).sort((a, b) => rankScore(a) - rankScore(b));
-  }, [category, shelfFilter, favorites, query]);
+    }).sort((a, b) => {
+      switch (viewPrefs.sort) {
+        case 'played': return (playCounts[b.id] || 0) - (playCounts[a.id] || 0) || rankScore(a) - rankScore(b);
+        case 'best': return (highScores[b.id] || 0) - (highScores[a.id] || 0) || rankScore(a) - rankScore(b);
+        case 'az': return a.name.localeCompare(b.name);
+        case 'newest': return b.id - a.id;
+        default: return rankScore(a) - rankScore(b);
+      }
+    });
+  }, [category, shelfFilter, favorites, query, viewPrefs.sort, playCounts, highScores]);
 
   return (
     <div className="arcade-shell">
@@ -186,7 +275,7 @@ export default function App() {
 
           <div className="piix-ticker" aria-hidden="true">
             <div className="piix-ticker-track">
-              <span>106 playable games</span>
+              <span>{GAMES.length} playable games</span>
               <span>no downloads</span>
               <span>no signup</span>
               <span>snake · pacman · tetris</span>
@@ -194,7 +283,7 @@ export default function App() {
               <span>suika merge · fruit slicer</span>
               <span>local high scores</span>
               <span>white · paper · dark</span>
-              <span>106 playable games</span>
+              <span>{GAMES.length} playable games</span>
               <span>no downloads</span>
               <span>no signup</span>
               <span>snake · pacman · tetris</span>
@@ -205,17 +294,43 @@ export default function App() {
             </div>
           </div>
 
-          <FeaturedGames
-            games={featuredGames}
-            highScores={highScores}
-            onOpenGame={openGame}
-          />
+          <section className="daily-card" style={{ '--daily-bg': dailyGame.bg, '--daily-accent': dailyGame.accent }}>
+            <div className="daily-art">
+              <PixelIcon art={dailyGame.art} size={64} />
+            </div>
+            <div className="daily-body">
+              <span className="section-kicker">
+                <CalendarDays size={12} /> DAILY CHALLENGE · {new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+              </span>
+              <h2>{dailyGame.name}</h2>
+              <p>{dailyGame.description}</p>
+            </div>
+            <div className="daily-side">
+              <div className="daily-streak">
+                <Flame size={16} />
+                <strong>{streak.streak}</strong>
+                <small>DAY STREAK</small>
+              </div>
+              {streak.todayDay && streak.lastDay === streak.todayDay && streak.todayScore > 0 && (
+                <small className="daily-today">Today: {streak.todayScore.toLocaleString()} pts</small>
+              )}
+              <button
+                className="pixel-btn primary-btn"
+                onClick={() => {
+                  sound.play('start');
+                  openGame(dailyGame, { daily: true });
+                }}
+              >
+                Play today&apos;s game <ArrowRight size={14} />
+              </button>
+            </div>
+          </section>
 
           {recentGames.length > 0 && (
             <section className="recent-shelf">
               <div className="recent-head">
                 <span className="section-kicker">
-                  <History size={12} /> RECENTLY PLAYED
+                  <History size={12} /> CONTINUE PLAYING
                 </span>
               </div>
               <div className="recent-chips">
@@ -241,6 +356,12 @@ export default function App() {
               </div>
             </section>
           )}
+
+          <FeaturedGames
+            games={featuredGames}
+            highScores={highScores}
+            onOpenGame={openGame}
+          />
 
           <section className="library-section" id="games">
             <div className="section-header" id="categories">
@@ -333,20 +454,41 @@ export default function App() {
                 </button>
               </div>
 
+              <div className="view-controls">
+                <select
+                  className="sort-select"
+                  value={viewPrefs.sort}
+                  onChange={(e) => updateView({ sort: e.target.value })}
+                  aria-label="Sort games"
+                >
+                  {SORTS.map((o) => (
+                    <option key={o.id} value={o.id}>{o.label}</option>
+                  ))}
+                </select>
+                <button
+                  className={`view-toggle ${viewPrefs.compact ? 'active' : ''}`}
+                  onClick={() => updateView({ compact: !viewPrefs.compact })}
+                  title={viewPrefs.compact ? 'Comfortable grid' : 'Compact grid'}
+                  aria-label={viewPrefs.compact ? 'Comfortable grid' : 'Compact grid'}
+                >
+                  {viewPrefs.compact ? <LayoutGrid size={15} /> : <Rows3 size={15} />}
+                </button>
+              </div>
+
               <label className="search-box">
                 <Search size={15} />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search 117 games..."
+                  placeholder={`Search ${GAMES.length} games...`}
                   aria-label="Search games"
                 />
               </label>
             </div>
 
             {filteredGames.length > 0 ? (
-              <div className="game-grid">
+              <div className={`game-grid ${viewPrefs.compact ? 'compact' : ''}`}>
                 {filteredGames.map((game) => (
                   <GameCard
                     key={game.id}
@@ -465,6 +607,8 @@ export default function App() {
           onToggleSound={handleToggleSound}
           onSaveScore={handleSaveScore}
           onClose={closeGame}
+          isDaily={activeIsDaily}
+          onDailyFinish={handleDailyFinish}
         />
       )}
     </div>

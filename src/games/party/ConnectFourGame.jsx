@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 const ROWS = 6;
 const COLS = 7;
@@ -27,9 +28,62 @@ function dropInCol(b, col, player) {
   return null;
 }
 
-export function ConnectFourGame({ score, setScore, paused, onGameOver }) {
+// ---- CPU: depth-limited negamax with alpha-beta and a classic 4-window heuristic ----
+const ORDER = [3, 2, 4, 1, 5, 0, 6];
+
+function scoreWindow(w, p) {
+  const o = p === 2 ? 1 : 2;
+  const mine = w.filter((v) => v === p).length;
+  const theirs = w.filter((v) => v === o).length;
+  const empty = 4 - mine - theirs;
+  if (mine === 4) return 1000;
+  if (mine === 3 && empty === 1) return 6;
+  if (mine === 2 && empty === 2) return 2;
+  if (theirs === 3 && empty === 1) return -8;
+  return 0;
+}
+
+function evaluate(b, p) {
+  let sc = 0;
+  for (let r = 0; r < ROWS; r++) if (b[r][3] === p) sc += 3; // centre control
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (c + 3 < COLS) sc += scoreWindow([0, 1, 2, 3].map((k) => b[r][c + k]), p);
+      if (r + 3 < ROWS) sc += scoreWindow([0, 1, 2, 3].map((k) => b[r + k][c]), p);
+      if (r + 3 < ROWS && c + 3 < COLS) sc += scoreWindow([0, 1, 2, 3].map((k) => b[r + k][c + k]), p);
+      if (r - 3 >= 0 && c + 3 < COLS) sc += scoreWindow([0, 1, 2, 3].map((k) => b[r - k][c + k]), p);
+    }
+  }
+  return sc;
+}
+
+function negamax(b, depth, alpha, beta, p) {
+  const o = p === 2 ? 1 : 2;
+  if (checkWin(b, o)) return { score: -100000 - depth };
+  const moves = ORDER.filter((c) => b[0][c] === 0);
+  if (!moves.length) return { score: 0 };
+  if (depth === 0) return { score: evaluate(b, p) - evaluate(b, o) };
+  let best = { score: -Infinity, col: moves[0] };
+  for (const c of moves) {
+    const child = dropInCol(b, c, p);
+    const res = -negamax(child, depth - 1, -beta, -alpha, o).score;
+    if (res > best.score) best = { score: res, col: c };
+    alpha = Math.max(alpha, res);
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+
+const DEPTH = { easy: 1, normal: 4, hard: 6 };
+
+export function ConnectFourGame({ score, setScore, paused, onGameOver, difficulty = 'normal' }) {
   const [board, setBoard] = useState(() => Array.from({ length: ROWS }, () => Array(COLS).fill(0)));
+
+  useKeyDown((e) => {
+    if (/^[1-7]$/.test(e.key)) { e.preventDefault(); drop(Number(e.key) - 1); }
+  });
   const [lastDrop, setLastDrop] = useState(null);
+  const [over, setOver] = useState(false);
   const [msg, setMsg] = useState('Drop a red disc into any column');
 
   const findRow = (b, col) => {
@@ -38,7 +92,7 @@ export function ConnectFourGame({ score, setScore, paused, onGameOver }) {
   };
 
   const drop = (col) => {
-    if (paused) return;
+    if (paused || over) return;
     const afterPlayer = dropInCol(board, col, 1);
     if (!afterPlayer) return;
     sound.play('move');
@@ -47,6 +101,7 @@ export function ConnectFourGame({ score, setScore, paused, onGameOver }) {
       setBoard(afterPlayer);
       setScore(score + 200);
       sound.play('score');
+      setOver(true);
       setTimeout(() => onGameOver(score + 200, 'Connected 4 in a row!', 'YOU WIN!'), 500);
       return;
     }
@@ -54,15 +109,16 @@ export function ConnectFourGame({ score, setScore, paused, onGameOver }) {
     const validCols = Array.from({ length: COLS }, (_, c) => c).filter((c) => afterPlayer[0][c] === 0);
     if (!validCols.length) {
       setBoard(afterPlayer);
+      setOver(true);
       setTimeout(() => onGameOver(score + 50, 'Board full — Draw!', 'DRAW!'), 450);
       return;
     }
 
-    // CPU AI: win if possible, else block player, else center/random
-    let cpuCol = validCols.find((c) => checkWin(dropInCol(afterPlayer, c, 2), 2));
-    if (cpuCol === undefined) cpuCol = validCols.find((c) => checkWin(dropInCol(afterPlayer, c, 1), 1));
-    if (cpuCol === undefined && validCols.includes(3)) cpuCol = 3;
-    if (cpuCol === undefined) cpuCol = validCols[Math.floor(Math.random() * validCols.length)];
+    // CPU: look-ahead search (deeper on harder settings); Easy also makes the odd random move
+    let cpuCol = negamax(afterPlayer, DEPTH[difficulty] || 4, -Infinity, Infinity, 2).col;
+    if (difficulty === 'easy' && Math.random() < 0.35) {
+      cpuCol = validCols[Math.floor(Math.random() * validCols.length)];
+    }
 
     const afterCpu = dropInCol(afterPlayer, cpuCol, 2);
     const cpuRow = findRow(afterPlayer, cpuCol);
@@ -72,8 +128,10 @@ export function ConnectFourGame({ score, setScore, paused, onGameOver }) {
 
     if (checkWin(afterCpu, 2)) {
       setMsg('CPU connected 4!');
+      setOver(true);
       setTimeout(() => onGameOver(score + 10, 'CPU lined up 4 yellow discs!'), 500);
     } else if (afterCpu[0].every((v) => v !== 0)) {
+      setOver(true);
       setTimeout(() => onGameOver(score + 50, 'Draw game!', 'DRAW!'), 450);
     }
   };

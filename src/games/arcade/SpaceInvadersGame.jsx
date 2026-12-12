@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawSprite, PALETTE, SPRITES } from '../../utils/pixelDraw';
 import { ParticleFX } from '../../utils/canvasFX';
@@ -42,7 +43,8 @@ function makeShields() {
   return shields;
 }
 
-export function SpaceInvadersGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function SpaceInvadersGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
+  const dm = diffMult(difficulty);
   const canvasRef = useRef(null);
   const keysRef = useRef({});
   const stateRef = useRef({
@@ -193,7 +195,7 @@ export function SpaceInvadersGame({ setScore, paused, onGameOver, setHudInfo }) 
           sound.play('levelUp');
         } else {
           // March tempo speeds up as fewer aliens remain
-          const marchDelay = Math.max(4, Math.floor((alive.length / 50) * 26) - st.wave * 1.5);
+          const marchDelay = Math.max(3, (Math.floor((alive.length / 50) * 26) - st.wave * 1.5) / dm);
           st.stepTimer += dt;
           if (st.stepTimer >= marchDelay) {
             st.stepTimer = 0;

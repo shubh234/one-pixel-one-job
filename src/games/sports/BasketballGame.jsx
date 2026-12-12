@@ -23,7 +23,7 @@ export function BasketballGame({ setScore, paused, onGameOver, setHudInfo }) {
   });
 
   useEffect(() => {
-    setHudInfo({ lives: 10, level: 1 });
+    setHudInfo({ lives: 10, livesLabel: 'SHOTS', level: 1 });
   }, [setHudInfo]);
 
   const shoot = () => {
@@ -110,7 +110,7 @@ export function BasketballGame({ setScore, paused, onGameOver, setHudInfo }) {
               sound.play('hit');
             }
             st.shotsLeft -= 1;
-            setHudInfo({ lives: st.shotsLeft, level: Math.floor(st.score / 150) + 1 });
+            setHudInfo({ lives: st.shotsLeft, livesLabel: 'SHOTS', level: Math.floor(st.score / 150) + 1 });
             if (st.shotsLeft <= 0) {
               st.ended = true;
               onGameOver(st.score, `10-shot contest complete! Final score: ${st.score}`, 'CONTEST COMPLETE!');

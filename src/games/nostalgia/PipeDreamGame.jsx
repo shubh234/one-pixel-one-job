@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 // Exits: 0=Top, 1=Right, 2=Bottom, 3=Left
 const TYPES = [
@@ -64,7 +65,6 @@ function traceFlow(grid) {
 export function PipeDreamGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [grid, setGrid] = useState(makeStartGrid);
   const [queue, setQueue] = useState(() => [randomPipe(), randomPipe(), randomPipe()]);
-  const [timer, setTimer] = useState(18);
   const [level, setLevel] = useState(1);
 
   useEffect(() => {
@@ -89,19 +89,7 @@ export function PipeDreamGame({ score, setScore, paused, onGameOver, setHudInfo 
     setTimer(Math.max(10, 19 - nl));
   }, [level, score, setScore, onGameOver]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimer((prev) => {
-        if (prev <= 1) {
-          flushFlow(grid);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, grid, flushFlow]);
+  const [timer, setTimer] = useCountdown(18, paused, () => flushFlow(grid));
 
   const placePipe = (r, c) => {
     if (paused || (r === 0 && c === 0)) return;

@@ -291,7 +291,10 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
             // Side Drop Targets
             TARGETS.forEach((t, i) => {
               if (b.x + 8 > t.x && b.x - 8 < t.x + t.w && b.y + 8 > t.y && b.y - 8 < t.y + t.h) {
-                b.vx *= -1;
+                // Push the ball out of the target face it struck and reflect once (no jitter / sticking)
+                const cxT = t.x + t.w / 2;
+                if (b.x < cxT) { b.x = t.x - 8.5; b.vx = -Math.abs(b.vx) * 0.9 - 0.4; }
+                else { b.x = t.x + t.w + 8.5; b.vx = Math.abs(b.vx) * 0.9 + 0.4; }
                 if (!st.litTargets[i]) {
                   st.litTargets[i] = true;
                   st.score += 100 * st.mult;
@@ -314,6 +317,15 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
           // Clamp max speed
           const spd = Math.hypot(b.vx, b.vy);
           if (spd > 14) { b.vx = (b.vx / spd) * 14; b.vy = (b.vy / spd) * 14; }
+
+          // Weak shot that rolled back down the shooter lane: return it to the plunger, no ball lost
+          if (b.x > PLAY_R + 4 && b.y > H - 52 && b.vy > 0) {
+            st.inShooter = true;
+            b.trail = [];
+            b.vx = 0;
+            b.vy = 0;
+            return;
+          }
 
           if (b.y > H + 16) {
             if (st.ballSave > 0) {
@@ -504,7 +516,27 @@ export function SpacePinballGame({ setScore, paused, onGameOver, setHudInfo }) {
 
   return (
     <div className="game-stage-wrap">
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas" />
+      <canvas
+        ref={canvasRef}
+        width={W}
+        height={H}
+        className="game-canvas"
+        onPointerDown={(e) => {
+          // Tap left / right half of the table to flip on touch screens; tap shooter lane to launch
+          const rect = canvasRef.current.getBoundingClientRect();
+          const rx = (e.clientX - rect.left) / rect.width;
+          if (stateRef.current.inShooter && rx > 0.75) { launchBall(); return; }
+          const side = rx < 0.5 ? 'left' : 'right';
+          keysRef.current[side] = true;
+          const release = () => {
+            keysRef.current[side] = false;
+            window.removeEventListener('pointerup', release);
+            window.removeEventListener('pointercancel', release);
+          };
+          window.addEventListener('pointerup', release);
+          window.addEventListener('pointercancel', release);
+        }}
+      />
       <div className="touch-pad">
         <div className="touch-row">
           <button

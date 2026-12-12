@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -24,8 +25,9 @@ const DELIVERY_TYPES = [
   { name: 'SPIN', speed: 3.1, curve: 0.065, bounceY: 228, color: '#c084fc' },
 ];
 
-export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
   const stateRef = useRef({
     phase: 'ready', // 'ready' | 'runup' | 'bowl' | 'hit' | 'outAnim' | 'levelClear'
     level: 1,
@@ -43,19 +45,19 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
     batInputLock: 0,
     stumpBreak: 0,
     fielders: FIELDERS_BASE.map((f) => ({ ...f, hx: f.x, hy: f.y })),
-    banner: { text: 'CHASE 24 IN 3 OVERS', sub: 'PRESS SPACE OR SHOT BUTTON TO START', timer: 120 },
+    banner: { text: 'CHASE 24 IN 3 OVERS', sub: 'TIME YOUR SHOT AS THE BALL REACHES THE CREASE', timer: 120 },
     phaseTimer: 0,
     ended: false,
     fx: new ParticleFX(),
   });
 
   useEffect(() => {
-    setHudInfo({ lives: 5, level: 'MATCH 1' });
+    setHudInfo({ lives: 5, livesLabel: 'WICKETS', level: 'MATCH 1' });
   }, [setHudInfo]);
 
   const startDelivery = (st) => {
     const d = DELIVERY_TYPES[Math.floor(Math.random() * DELIVERY_TYPES.length)];
-    st.delivery = { ...d, speed: d.speed + (st.level - 1) * 0.35 };
+    st.delivery = { ...d, speed: (d.speed + (st.level - 1) * 0.35) * (0.6 + 0.4 * dm) };
     st.phase = 'runup';
     st.bowlerY = 76;
     st.stumpBreak = 0;
@@ -149,7 +151,7 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
         st.wickets = 0;
         st.ballsLeft = 18;
         st.target = 24 + (st.level - 1) * 12;
-        setHudInfo({ lives: st.maxWickets, level: `MATCH ${st.level}` });
+        setHudInfo({ lives: st.maxWickets, livesLabel: 'WICKETS', level: `MATCH ${st.level}` });
         st.banner = { text: `MATCH WON! LEVEL ${st.level}`, sub: `NEW TARGET: ${st.target} RUNS`, timer: 95 };
         sound.play('levelUp');
         st.phase = 'ready';
@@ -177,7 +179,8 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
       if (st.ended) return;
 
       if (!paused) {
-        if (st.phase === 'ready') {
+        // Give the player a moment to read the match banner before the next over begins
+        if (st.phase === 'ready' && st.banner.timer <= 30) {
           startDelivery(st);
         }
         if (st.batSwing > 0) st.batSwing = Math.max(0, st.batSwing - dt);
@@ -216,7 +219,7 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
             if (hitStumps) {
               st.wickets += 1;
               st.stumpBreak = 1;
-              setHudInfo({ lives: st.maxWickets - st.wickets, level: `MATCH ${st.level}` });
+              setHudInfo({ lives: st.maxWickets - st.wickets, livesLabel: 'WICKETS', level: `MATCH ${st.level}` });
               st.fx.burst(CX, CREASE_Y + 8, '#ef4444', 18);
               sound.play('hit');
               finishBall(st, 0, 'BOWLED HIM!', `${st.delivery.name} shattered the stumps!`);
@@ -255,7 +258,7 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
               caughtOrStopped = true;
               if (b.lofted && b.z > 4) {
                 st.wickets += 1;
-                setHudInfo({ lives: st.maxWickets - st.wickets, level: `MATCH ${st.level}` });
+                setHudInfo({ lives: st.maxWickets - st.wickets, livesLabel: 'WICKETS', level: `MATCH ${st.level}` });
                 sound.play('hit');
                 finishBall(st, 0, 'CAUGHT OUT!', 'Fielder takes a sharp catch!');
               } else {
@@ -498,6 +501,9 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
           <button className="touch-btn" onPointerDown={() => swingBat('pull')}>PULL (A)</button>
           <button className="touch-btn wide" onPointerDown={() => swingBat('straight')}>LOFT (SPACE)</button>
           <button className="touch-btn" onPointerDown={() => swingBat('cut')}>CUT (D)</button>
+        </div>
+        <div className="touch-row">
+          <button className="touch-btn wide" onPointerDown={() => swingBat('block')}>BLOCK (S)</button>
         </div>
       </div>
     </div>

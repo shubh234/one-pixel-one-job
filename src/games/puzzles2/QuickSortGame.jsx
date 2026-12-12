@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 function makeNumbers(lvl) {
   const count = Math.min(9, 4 + lvl);
@@ -12,7 +13,7 @@ export function QuickSortGame({ score, setScore, paused, onGameOver, setHudInfo 
   const [lvl, setLvl] = useState(1);
   const [nums, setNums] = useState(() => makeNumbers(1));
   const [picked, setPicked] = useState([]);
-  const [timeLeft, setTimeLeft] = useState(40);
+  const [timeLeft, setTimeLeft] = useCountdown(40, paused, () => onGameOver(score, `Sorted up to Level ${lvl}!`));
 
   const sorted = [...nums].sort((a, b) => a - b);
 
@@ -20,20 +21,6 @@ export function QuickSortGame({ score, setScore, paused, onGameOver, setHudInfo 
     setHudInfo({ level: lvl });
   }, [lvl, setHudInfo]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Sorted up to Level ${lvl}!`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, lvl, onGameOver]);
 
   const pick = (n) => {
     if (paused || picked.includes(n)) return;

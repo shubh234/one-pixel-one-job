@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { PixelIcon } from './PixelArt';
 import { sound } from '../utils/sound';
-import { addPlayTime } from '../utils/storage';
+import { addPlayTime, getDifficulty, setDifficulty } from '../utils/storage';
 import { GameRouter } from '../games/GameRouter';
 
 export function FullscreenGame({
@@ -25,6 +25,8 @@ export function FullscreenGame({
   onToggleSound,
   onSaveScore,
   onClose,
+  isDaily = false,
+  onDailyFinish,
 }) {
   const [score, setScore] = useState(0);
   const [started, setStarted] = useState(false);
@@ -34,7 +36,10 @@ export function FullscreenGame({
   const [runId, setRunId] = useState(1);
   const [hudInfo, setHudInfo] = useState({});
   const [showHowToMobile, setShowHowToMobile] = useState(false);
+  const [difficulty, setDifficultyState] = useState(() => getDifficulty(game.id));
+  const bestAtStartRef = useRef(bestScore);
   const scoreRef = useRef(0);
+  const swallowClickRef = useRef(false);
   scoreRef.current = score;
 
   // Lock body scroll while fullscreen game is open
@@ -69,14 +74,17 @@ export function FullscreenGame({
       if (resolved > 0) {
         onSaveScore(game.id, resolved);
       }
-      setGameOver({ finalScore: resolved, title, subtitle });
+      setGameOver({ finalScore: resolved, title, subtitle, prevBest: bestAtStartRef.current });
+      if (isDaily) onDailyFinish?.(resolved);
+      if (navigator.vibrate) navigator.vibrate(title.includes('WIN') || title.includes('CLEAR') ? [30, 40, 30] : 60);
       sound.play(title.includes('WIN') || title.includes('CLEAR') ? 'levelUp' : 'gameOver');
     },
-    [game.id, onSaveScore]
+    [game.id, onSaveScore, isDaily, onDailyFinish]
   );
 
   const handleRestart = useCallback(() => {
     sound.play('start');
+    bestAtStartRef.current = Math.max(bestAtStartRef.current, scoreRef.current);
     setScore(0);
     setStarted(false);
     setPaused(false);
@@ -89,14 +97,16 @@ export function FullscreenGame({
   const handleShareScore = useCallback(() => {
     if (!gameOver) return;
     sound.play('click');
-    const url = window.location.origin;
-    const text = `I scored ${gameOver.finalScore.toLocaleString()} in ${game.name}! Play now at ${url}`;
+    const url = `${window.location.origin}/play/${game.slug}`;
+    const text = isDaily
+      ? `I scored ${gameOver.finalScore.toLocaleString()} in today's PlayRetro Daily Challenge (${game.name})! Can you beat it? ${url}`
+      : `I scored ${gameOver.finalScore.toLocaleString()} in ${game.name}! Can you beat it? ${url}`;
     window.open(
       `https://x.com/intent/tweet?text=${encodeURIComponent(text)}`,
       '_blank',
       'noopener,noreferrer'
     );
-  }, [gameOver, game.name]);
+  }, [gameOver, game.name, game.slug, isDaily]);
 
   const requestExit = useCallback(() => {
     sound.play('click');
@@ -107,6 +117,39 @@ export function FullscreenGame({
       onClose();
     }
   }, [gameOver, onClose]);
+
+  // Touch controls: light haptic tick on every touch button, and hold-to-repeat for
+  // direction buttons (D-pads in Tetris, Sokoban, 2048 ...) that only react to a single press.
+  const repeatRef = useRef(null);
+  const onTouchPadDown = useCallback((e) => {
+    const btn = e.target.closest?.('.touch-btn');
+    if (!btn) return;
+    if (navigator.vibrate) navigator.vibrate(8);
+    const label = (btn.textContent || '').trim().toUpperCase();
+    const isDir = /^(▲|▼|◀|▶|←|→|↑|↓|UP|DOWN|DN|LEFT|RIGHT)$/.test(label);
+    // Buttons that already track "held" state (onPointerUp handlers) don't need synthetic repeats
+    const tracksHold = Object.keys(btn).some((k) => k.startsWith('__reactProps') && btn[k]?.onPointerUp);
+    if (!isDir || tracksHold || e.isTrusted === false) return;
+    clearInterval(repeatRef.current?.iv);
+    clearTimeout(repeatRef.current?.to);
+    const fire = () => btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+    const to = setTimeout(() => {
+      repeatRef.current.iv = setInterval(fire, 110);
+    }, 320);
+    repeatRef.current = { to, iv: null };
+    const stop = () => {
+      clearTimeout(repeatRef.current?.to);
+      clearInterval(repeatRef.current?.iv);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  }, []);
+  useEffect(() => () => {
+    clearTimeout(repeatRef.current?.to);
+    clearInterval(repeatRef.current?.iv);
+  }, []);
 
   // Snake-style press any key to start gate
   useEffect(() => {
@@ -184,9 +227,9 @@ export function FullscreenGame({
           </div>
           {hudInfo.lives !== undefined && (
             <div className="hud-chip lives">
-              <small>LIVES</small>
+              <small>{hudInfo.livesLabel || 'LIVES'}</small>
               <strong>
-                <Heart size={12} fill="#ef4444" color="#ef4444" /> {hudInfo.lives}
+                {!hudInfo.livesLabel && <Heart size={12} fill="#ef4444" color="#ef4444" />} {hudInfo.lives}
               </strong>
             </div>
           )}
@@ -200,7 +243,7 @@ export function FullscreenGame({
           )}
           {hudInfo.level !== undefined && (
             <div className="hud-chip">
-              <small>LVL</small>
+              <small>{hudInfo.levelLabel || 'LVL'}</small>
               <strong>{hudInfo.level}</strong>
             </div>
           )}
@@ -246,15 +289,29 @@ export function FullscreenGame({
           <div
             className="fs-cabinet-frame"
             style={{ position: 'relative' }}
-            onPointerDownCapture={() => {
+            onPointerDown={onTouchPadDown}
+            onPointerDownCapture={(e) => {
+              if (e.target.closest?.('.diff-chips')) return;
               if (!started && !gameOver && !confirmExit) {
                 sound.play('start');
                 setStarted(true);
+                // The tap that dismisses the start gate shouldn't also count as a move
+                // (e.g. "TOO SOON" in Reaction Test), mirroring how the start key is ignored.
+                swallowClickRef.current = true;
+                setTimeout(() => { swallowClickRef.current = false; }, 500);
+              }
+            }}
+            onClickCapture={(e) => {
+              if (swallowClickRef.current) {
+                swallowClickRef.current = false;
+                e.stopPropagation();
+                e.preventDefault();
               }
             }}
           >
             <GameRouter
-              key={`${game.id}-${runId}`}
+              key={`${game.id}-${runId}-${difficulty}`}
+              difficulty={difficulty}
               game={game}
               score={score}
               setScore={setScore}
@@ -287,6 +344,28 @@ export function FullscreenGame({
                   <div style={{ color: '#4ade80', fontFamily: 'var(--pixel-font)', fontSize: 13, marginBottom: 6 }}>
                     {game.name.toUpperCase()} READY
                   </div>
+                  {isDaily && (
+                    <div style={{ color: '#facc15', fontFamily: 'var(--mono-font)', fontSize: 10, fontWeight: 700, marginBottom: 6 }}>
+                      ★ TODAY&apos;S DAILY CHALLENGE ★
+                    </div>
+                  )}
+                  {game.difficulty && (
+                    <div className="diff-chips" role="group" aria-label="Difficulty">
+                      {['easy', 'normal', 'hard'].map((d) => (
+                        <button
+                          key={d}
+                          className={difficulty === d ? 'active' : ''}
+                          onClick={() => {
+                            sound.play('click');
+                            setDifficulty(game.id, d);
+                            setDifficultyState(d);
+                          }}
+                        >
+                          {d.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div style={{ color: '#f8fafc', fontFamily: 'var(--mono-font)', fontSize: 11, fontWeight: 700 }}>
                     PRESS ANY KEY OR TAP TO START
                   </div>
@@ -404,11 +483,19 @@ export function FullscreenGame({
                   <strong>{Math.max(bestScore, gameOver.finalScore).toLocaleString()}</strong>
                 </div>
               </div>
-              {gameOver.finalScore > 0 && gameOver.finalScore >= bestScore && (
+              {gameOver.finalScore > 0 && gameOver.finalScore > (gameOver.prevBest || 0) ? (
                 <div className="new-record-banner">
                   <Trophy size={13} /> NEW PERSONAL BEST!
+                  {gameOver.prevBest > 0 && ` +${(gameOver.finalScore - gameOver.prevBest).toLocaleString()}`}
                 </div>
+              ) : (
+                gameOver.prevBest > 0 && (
+                  <div className="beat-best-hint">
+                    {(gameOver.prevBest - gameOver.finalScore + 1).toLocaleString()} points to beat your best
+                  </div>
+                )
               )}
+              {isDaily && <div className="beat-best-hint">Daily Challenge run saved · come back tomorrow to keep your streak</div>}
               <p>{gameOver.subtitle}</p>
               <div className="dialog-actions">
                 <button className="pixel-btn primary-btn" onClick={handleRestart}>

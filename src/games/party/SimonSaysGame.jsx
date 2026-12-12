@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 const QUADS = [
   { id: 0, color: '#22c55e', label: 'GREEN' },
@@ -10,6 +11,11 @@ const QUADS = [
 
 export function SimonSaysGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [seq, setSeq] = useState([Math.floor(Math.random() * 4)]);
+
+  useKeyDown((e) => {
+    const id = { q: 0, w: 1, a: 2, s: 3, 1: 0, 2: 1, 3: 2, 4: 3 }[e.key.toLowerCase()];
+    if (id !== undefined) { e.preventDefault(); hit(id); }
+  });
   const [step, setStep] = useState(0);
   const [lit, setLit] = useState(-1);
   const [showing, setShowing] = useState(true);

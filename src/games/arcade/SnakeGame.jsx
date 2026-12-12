@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { useSwipe } from '../../utils/useSwipe';
+import { diffMult } from '../../utils/difficulty';
 import { ParticleFX } from '../../utils/canvasFX';
 
 const COLS = 22;
@@ -8,7 +10,8 @@ const CELL = 24;
 const W = COLS * CELL;
 const H = ROWS * CELL;
 
-export function SnakeGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function SnakeGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
+  const dm = diffMult(difficulty);
   const canvasRef = useRef(null);
   const stateRef = useRef({
     started: true,
@@ -22,7 +25,7 @@ export function SnakeGame({ setScore, paused, onGameOver, setHudInfo }) {
     food: { x: 16, y: 9 },
     bonus: null, // { x, y, life, maxLife }
     score: 0,
-    speed: 145,
+    speed: 145 / dm,
     lastTick: 0,
     tickCount: 0,
     ended: false,
@@ -40,6 +43,8 @@ export function SnakeGame({ setScore, paused, onGameOver, setHudInfo }) {
     if ((last.x === -dx && last.y === -dy) || (last.x === dx && last.y === dy)) return;
     if (st.queue.length < 2) st.queue.push({ x: dx, y: dy });
   };
+
+  const swipe = useSwipe((dx, dy) => { if (!paused) setDir(dx, dy); });
 
   useEffect(() => {
     setHudInfo({ level: 1 });
@@ -121,7 +126,7 @@ export function SnakeGame({ setScore, paused, onGameOver, setHudInfo }) {
           st.fx.burst(st.food.x * CELL + CELL / 2, st.food.y * CELL + CELL / 2, '#ef4444', 14);
           setScore(st.score);
           sound.play('collect');
-          st.speed = Math.max(72, 145 - Math.floor(st.score / 50) * 6);
+          st.speed = Math.max(60, (145 - Math.floor(st.score / 50) * 6) / dm);
           setHudInfo({ level: Math.floor(st.score / 50) + 1 });
           st.food = freeCell(nextSnake, st.bonus);
           if (!st.bonus && st.score % 50 === 0) {
@@ -241,7 +246,7 @@ export function SnakeGame({ setScore, paused, onGameOver, setHudInfo }) {
 
   return (
     <div className="game-stage-wrap">
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas" />
+      <canvas ref={canvasRef} width={W} height={H} className="game-canvas" {...swipe} />
       <div className="touch-pad">
         <button className="touch-btn" onPointerDown={() => setDir(0, -1)}>UP</button>
         <div className="touch-row">

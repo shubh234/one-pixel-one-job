@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { startFixedStepLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
 const W = 560;
@@ -43,10 +44,8 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    let raf;
 
     const loop = () => {
-      raf = requestAnimationFrame(loop);
       const st = stateRef.current;
       if (st.ended) return;
 
@@ -177,8 +176,7 @@ export function MissileCommandGame({ setScore, paused, onGameOver, setHudInfo })
       ctx.restore();
     };
 
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return startFixedStepLoop(loop);
   }, [paused, onGameOver, setScore, setHudInfo]);
 
   const handleClick = (e) => {

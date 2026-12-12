@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 function makeGrid(lvl) {
   const size = lvl < 3 ? 3 : lvl < 6 ? 4 : 5;
@@ -12,26 +13,12 @@ function makeGrid(lvl) {
 export function OddOneOutGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [lvl, setLvl] = useState(1);
   const [grid, setGrid] = useState(() => makeGrid(1));
-  const [timeLeft, setTimeLeft] = useState(35);
+  const [timeLeft, setTimeLeft] = useCountdown(35, paused, () => onGameOver(score, `Spotted ${lvl - 1} odd tiles!`));
 
   useEffect(() => {
     setHudInfo({ level: lvl });
   }, [lvl, setHudInfo]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Spotted ${lvl - 1} odd tiles!`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, lvl, onGameOver]);
 
   const pick = (i) => {
     if (paused) return;

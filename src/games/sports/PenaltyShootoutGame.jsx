@@ -26,7 +26,7 @@ export function PenaltyShootoutGame({ setScore, paused, onGameOver, setHudInfo }
   });
 
   useEffect(() => {
-    setHudInfo({ level: `RND 1`, lives: 5 });
+    setHudInfo({ level: `RND 1`, lives: 5, livesLabel: 'KICKS' });
   }, [setHudInfo]);
 
   const shootAt = (tx = null, ty = null) => {
@@ -89,7 +89,9 @@ export function PenaltyShootoutGame({ setScore, paused, onGameOver, setHudInfo }
       }
       st.bannerTimer = 50;
 
-      setTimeout(() => {
+      // Frame-based delay (not setTimeout) so the next kick never advances while the game is paused
+      st.resetTimer = 39;
+      st.pendingReset = () => {
         if (st.ended) return;
         if (st.kick >= 5) {
           if (st.goals >= 3) {
@@ -98,18 +100,18 @@ export function PenaltyShootoutGame({ setScore, paused, onGameOver, setHudInfo }
             st.goals = 0;
             st.banner = `ROUND ${st.round}!`;
             sound.play('levelUp');
-            setHudInfo({ level: `RND ${st.round}`, lives: 5 });
+            setHudInfo({ level: `RND ${st.round}`, lives: 5, livesLabel: 'KICKS' });
           } else {
             st.ended = true;
             onGameOver(st.score, `Scored ${st.goals}/5 in Round ${st.round}. Need 3+ to advance!`);
           }
         } else {
           st.kick += 1;
-          setHudInfo({ level: `RND ${st.round}`, lives: 6 - st.kick });
+          setHudInfo({ level: `RND ${st.round}`, lives: 6 - st.kick, livesLabel: 'KICKS' });
         }
         st.ball = { x: W / 2, y: 310, startX: W / 2, startY: 310, tx: W / 2, ty: 110, t: 0, flying: false, deflected: false };
         st.keeper = { x: W / 2, y: GOAL.y + GOAL.h - 24, tx: W / 2, diving: false, diveDir: 0 };
-      }, 650);
+      };
     };
 
     return startNormalizedLoop((dt) => {
@@ -118,6 +120,14 @@ export function PenaltyShootoutGame({ setScore, paused, onGameOver, setHudInfo }
 
       if (!paused) {
         if (st.bannerTimer > 0) st.bannerTimer -= dt;
+        if (st.resetTimer > 0) {
+          st.resetTimer -= dt;
+          if (st.resetTimer <= 0 && st.pendingReset) {
+            const fn = st.pendingReset;
+            st.pendingReset = null;
+            fn();
+          }
+        }
 
         if (!st.ball.flying) {
           st.aimX += st.aimDir * (3.2 + st.round * 0.5) * dt;

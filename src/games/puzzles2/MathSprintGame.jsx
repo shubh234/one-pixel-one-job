@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 function makeProblem(lvl) {
   const ops = lvl > 2 ? ['+', '-', '×'] : ['+', '-'];
@@ -21,7 +22,7 @@ function makeProblem(lvl) {
 }
 
 export function MathSprintGame({ score, setScore, paused, onGameOver, setHudInfo }) {
-  const [timeLeft, setTimeLeft] = useState(45);
+  const [timeLeft, setTimeLeft] = useCountdown(45, paused, () => onGameOver(score, `Time up! Best streak: ${streak}`));
   const [streak, setStreak] = useState(0);
   const [prob, setProb] = useState(() => makeProblem(1));
 
@@ -29,20 +30,6 @@ export function MathSprintGame({ score, setScore, paused, onGameOver, setHudInfo
     setHudInfo({ level: 1 });
   }, [setHudInfo]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Time up! Best streak: ${streak}`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, streak, onGameOver]);
 
   const answer = (val) => {
     if (paused) return;

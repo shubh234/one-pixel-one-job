@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -30,8 +31,9 @@ function resetPositions(st) {
   st.activeIdx = 0;
 }
 
-export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
   const keysRef = useRef({});
   const stateRef = useRef(null);
 
@@ -44,6 +46,7 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
       clock: 75,
       goalPause: 0,
       kickLock: 0,
+      cpuKickCd: 0,
       banner: 'KICKOFF! QUARTERFINAL',
       bannerTimer: 75,
       ended: false,
@@ -53,7 +56,7 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
   }
 
   useEffect(() => {
-    setHudInfo({ level: 'CUP 1', lives: 3 });
+    setHudInfo({ level: 'CUP 1' });
   }, [setHudInfo]);
 
   const shootBall = () => {
@@ -197,7 +200,7 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
               const stageName = st.level === 2 ? 'SEMIFINAL' : st.level === 3 ? 'CUP FINAL' : `CHAMPION DEFENSE ${st.level}`;
               st.banner = `NEXT ROUND: ${stageName}`;
               st.bannerTimer = 90;
-              setHudInfo({ level: `CUP ${st.level}`, lives: 3 });
+              setHudInfo({ level: `CUP ${st.level}` });
               resetPositions(st);
               sound.play('levelUp');
             } else if (st.scoreA === st.scoreB) {
@@ -251,7 +254,7 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
             if (d < chaserD) { chaserD = d; chaserIdx = i; }
           });
 
-          const cpuSpeed = (1.65 + Math.min(0.75, (st.level - 1) * 0.18)) * dt;
+          const cpuSpeed = (1.65 + Math.min(0.75, (st.level - 1) * 0.18)) * dm * dt;
           st.teamB.forEach((b, i) => {
             const tx = i === chaserIdx ? st.ball.x : b.homeX + (st.ball.x - W / 2) * 0.35;
             const ty = i === chaserIdx ? st.ball.y : b.homeY + (st.ball.y - MID_Y) * 0.3;
@@ -262,22 +265,43 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
               b.x += (dx / d) * cpuSpeed;
               b.y += (dy / d) * cpuSpeed;
             }
-            // CPU tackle / shoot if close to ball
-            if (Math.hypot(b.x - st.ball.x, b.y - st.ball.y) < 13) {
+            // CPU tackle / shoot if close to ball (with cooldown so possession can actually change hands)
+            if (st.cpuKickCd <= 0 && Math.hypot(b.x - st.ball.x, b.y - st.ball.y) < 13) {
               const goalDirX = PITCH_L - st.ball.x;
               const goalDirY = MID_Y + (Math.random() - 0.5) * 44 - st.ball.y;
               const gl = Math.hypot(goalDirX, goalDirY) || 1;
               const shotPow = st.ball.x < W * 0.42 ? 5.6 : 3.4;
               st.ball.vx = (goalDirX / gl) * shotPow;
               st.ball.vy = (goalDirY / gl) * shotPow;
+              st.ball.x += (goalDirX / gl) * 6;
+              st.ball.y += (goalDirY / gl) * 6;
+              st.cpuKickCd = 22;
+              st.kickLock = Math.max(st.kickLock, 14);
               sound.play('click');
             }
           });
 
           if (st.kickLock > 0) st.kickLock = Math.max(0, st.kickLock - dt);
+          if (st.cpuKickCd > 0) st.cpuKickCd = Math.max(0, st.cpuKickCd - dt);
+
+          // Auto-select the teammate closest to a loose ball (classic arcade football behaviour)
+          if (st.kickLock <= 0) {
+            const curD = Math.hypot(ap.x - st.ball.x, ap.y - st.ball.y);
+            if (curD > 40) {
+              let best = st.activeIdx;
+              let bestD = curD;
+              st.teamA.forEach((m, i) => {
+                const d = Math.hypot(m.x - st.ball.x, m.y - st.ball.y);
+                if (d < bestD - 35) { bestD = d; best = i; }
+              });
+              st.activeIdx = best;
+            }
+          }
 
           // Player dribble pickup
-          if (st.kickLock <= 0 && Math.hypot(ap.x - st.ball.x, ap.y - st.ball.y) < 16) {
+          const apNow = st.teamA[st.activeIdx];
+          if (st.kickLock <= 0 && Math.hypot(apNow.x - st.ball.x, apNow.y - st.ball.y) < 16) {
+            const ap = apNow;
             st.ball.x = ap.x + Math.sign(ap.vx || 1) * 10;
             st.ball.y = ap.y + Math.sign(ap.vy || 0) * 6;
             st.ball.vx = ap.vx * 0.9;
@@ -290,7 +314,7 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
             gk.y += Math.sign(targetY - gk.y) * Math.min(Math.abs(targetY - gk.y), speed * dt);
           };
           trackGK(st.gkA, 2.2);
-          trackGK(st.gkB, 2.1 + Math.min(0.8, (st.level - 1) * 0.2));
+          trackGK(st.gkB, (2.1 + Math.min(0.8, (st.level - 1) * 0.2)) * dm);
 
           // Ball physics
           st.ball.x += st.ball.vx * dt;

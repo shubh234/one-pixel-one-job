@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { ParticleFX } from '../../utils/canvasFX';
 
 const COLS = 10;
@@ -20,6 +21,24 @@ const TETROMINOES = [
   { id: 'Z', shape: [[1,1,0],[0,1,1],[0,0,0]], color: '#ef4444' },
 ];
 
+// Super Rotation System wall kicks (x, y) with y pointing UP as in the guideline; key = from>to
+const KICKS_JLSTZ = {
+  '0>1': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]], '1>0': [[0,0],[1,0],[1,-1],[0,2],[1,2]],
+  '1>2': [[0,0],[1,0],[1,-1],[0,2],[1,2]],     '2>1': [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
+  '2>3': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],    '3>2': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
+  '3>0': [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],  '0>3': [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
+};
+const KICKS_I = {
+  '0>1': [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],   '1>0': [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],
+  '1>2': [[0,0],[-1,0],[2,0],[-1,2],[2,-1]],   '2>1': [[0,0],[1,0],[-2,0],[1,-2],[-2,1]],
+  '2>3': [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],   '3>2': [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],
+  '3>0': [[0,0],[1,0],[-2,0],[1,-2],[-2,1]],   '0>3': [[0,0],[-1,0],[2,0],[-1,2],[2,-1]],
+};
+const LOCK_DELAY = 500;
+const MAX_LOCK_RESETS = 15;
+// Guideline gravity: seconds per row = (0.8 - (level-1)*0.007)^(level-1)
+const gravityMs = (level) => Math.max(16, Math.pow(0.8 - (level - 1) * 0.007, level - 1) * 1000);
+
 function makeBag() {
   const bag = TETROMINOES.map((t) => ({ id: t.id, shape: t.shape.map((r) => [...r]), color: t.color }));
   for (let i = bag.length - 1; i > 0; i--) {
@@ -36,10 +55,12 @@ function spawnFrom(t) {
     color: t.color,
     x: Math.floor((COLS - t.shape[0].length) / 2),
     y: 0,
+    rot: 0,
   };
 }
 
-export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function TetrisGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
+  const dm = diffMult(difficulty);
   const canvasRef = useRef(null);
   const stateRef = useRef(null);
 
@@ -58,6 +79,11 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
       lines: 0,
       level: 1,
       lastDrop: 0,
+      lockStart: null,
+      lockResets: 0,
+      combo: -1,
+      b2b: false,
+      banner: null,
       ended: false,
       fx: new ParticleFX(),
     };
@@ -110,16 +136,33 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
     st.board = newBoard;
 
     if (cleared > 0) {
-      const pts = [0, 100, 300, 500, 800][cleared] * st.level;
+      // Guideline scoring: single/double/triple/TETRIS, back-to-back Tetris x1.5, combos
+      let pts = [0, 100, 300, 500, 800][cleared] * st.level;
+      const tetris = cleared === 4;
+      if (tetris && st.b2b) pts = Math.floor(pts * 1.5);
+      st.b2b = tetris;
+      st.combo += 1;
+      if (st.combo > 0) pts += 50 * st.combo * st.level;
       st.score += pts;
       st.lines += cleared;
+      const prevLevel = st.level;
       st.level = Math.floor(st.lines / 10) + 1;
       setScore(st.score);
       setHudInfo({ level: st.level });
-      sound.play(cleared >= 4 ? 'levelUp' : 'score');
+      const label = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'][cleared];
+      st.banner = {
+        text: tetris && pts > 800 * st.level ? 'B2B TETRIS!' : label,
+        sub: st.combo > 0 ? `${st.combo} COMBO +${pts}` : `+${pts}`,
+        life: 70,
+      };
+      if (st.level > prevLevel) st.banner = { text: `LEVEL ${st.level}`, sub: `+${pts}`, life: 80 };
+      sound.play(cleared >= 4 || st.level > prevLevel ? 'levelUp' : 'score');
     } else {
+      st.combo = -1;
       sound.play('hit');
     }
+    st.lockStart = null;
+    st.lockResets = 0;
 
     st.piece = st.next;
     st.next = nextBagPiece(st);
@@ -138,20 +181,37 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
     if (valid(st.piece.shape, st.piece.x + dx, st.piece.y + dy, st.board)) {
       st.piece.x += dx;
       st.piece.y += dy;
+      if (dy > 0) {
+        st.lockStart = null;
+      } else if (st.lockStart !== null && st.lockResets < MAX_LOCK_RESETS) {
+        st.lockStart = performance.now(); // move reset (infinity is capped at 15)
+        st.lockResets += 1;
+      }
       return true;
     }
     return false;
   };
 
-  const rotate = () => {
+  const rotate = (dir = 1) => {
     const st = stateRef.current;
-    if (paused || st.ended) return;
+    if (paused || st.ended || st.piece.id === 'O') return;
     const s = st.piece.shape;
-    const rotated = s[0].map((_, i) => s.map((row) => row[i]).reverse());
-    for (const kick of [0, -1, 1, -2, 2]) {
-      if (valid(rotated, st.piece.x + kick, st.piece.y, st.board)) {
+    const rotated = dir > 0
+      ? s[0].map((_, i) => s.map((row) => row[i]).reverse())
+      : s[0].map((_, i) => s.map((row) => row[row.length - 1 - i]));
+    const from = st.piece.rot || 0;
+    const to = (from + (dir > 0 ? 1 : 3)) % 4;
+    const table = st.piece.id === 'I' ? KICKS_I : KICKS_JLSTZ;
+    for (const [kx, ky] of table[`${from}>${to}`]) {
+      if (valid(rotated, st.piece.x + kx, st.piece.y - ky, st.board)) {
         st.piece.shape = rotated;
-        st.piece.x += kick;
+        st.piece.x += kx;
+        st.piece.y -= ky;
+        st.piece.rot = to;
+        if (st.lockStart !== null && st.lockResets < MAX_LOCK_RESETS) {
+          st.lockStart = performance.now();
+          st.lockResets += 1;
+        }
         sound.play('click');
         return;
       }
@@ -192,9 +252,10 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
       if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); move(-1, 0); }
       else if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); move(1, 0); }
       else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); if (move(0, 1)) { stateRef.current.score += 1; setScore(stateRef.current.score); } }
-      else if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); rotate(); }
+      else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'x' || e.key === 'X') { e.preventDefault(); rotate(1); }
+      else if (e.key === 'z' || e.key === 'Z' || e.key === 'Control') { e.preventDefault(); rotate(-1); }
       else if (e.code === 'Space') { e.preventDefault(); hardDrop(); }
-      else if (e.key === 'c' || e.key === 'C') { e.preventDefault(); holdPiece(); }
+      else if (e.key === 'c' || e.key === 'C' || e.key === 'Shift') { e.preventDefault(); holdPiece(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -239,10 +300,21 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
       const st = stateRef.current;
       if (st.ended) return;
 
-      const dropMs = Math.max(95, 720 - (st.level - 1) * 60);
-      if (!paused && ts - st.lastDrop >= dropMs) {
-        st.lastDrop = ts;
-        if (!move(0, 1)) lockPiece();
+      const dropMs = Math.max(16, gravityMs(st.level) / dm);
+      if (paused) {
+        st.lastDrop = ts; // don't bank gravity while paused
+        if (st.lockStart !== null) st.lockStart = ts;
+      } else {
+        const grounded = !valid(st.piece.shape, st.piece.x, st.piece.y + 1, st.board);
+        if (grounded) {
+          // Lock delay: a grounded piece can still slide / rotate for half a second
+          if (st.lockStart === null) st.lockStart = ts;
+          if (ts - st.lockStart >= LOCK_DELAY || st.lockResets >= MAX_LOCK_RESETS) lockPiece();
+          st.lastDrop = ts;
+        } else if (ts - st.lastDrop >= dropMs) {
+          st.lastDrop = ts;
+          move(0, 1);
+        }
       }
 
       // Board background & subtle grid
@@ -316,6 +388,25 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.font = 'bold 20px "Courier New", monospace';
       ctx.fillText(String(st.level), BOARD_W + 16, 314);
 
+      if (st.banner && st.banner.life > 0) {
+        if (!paused) st.banner.life -= 1;
+        const a = Math.min(1, st.banner.life / 20);
+        ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(20, H / 2 - 40, BOARD_W - 40, 64);
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(20, H / 2 - 40, BOARD_W - 40, 64);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 22px "Courier New", monospace';
+        ctx.fillText(st.banner.text, BOARD_W / 2, H / 2 - 10);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 13px "Courier New", monospace';
+        ctx.fillText(st.banner.sub, BOARD_W / 2, H / 2 + 12);
+        ctx.textAlign = 'left';
+        ctx.globalAlpha = 1;
+      }
       st.fx.updateAndDraw(ctx, 1);
     };
 
@@ -329,7 +420,7 @@ export function TetrisGame({ setScore, paused, onGameOver, setHudInfo }) {
       <div className="touch-pad">
         <div className="touch-row">
           <button className="touch-btn" onPointerDown={() => move(-1, 0)}>LEFT</button>
-          <button className="touch-btn" onPointerDown={rotate}>ROTATE</button>
+          <button className="touch-btn" onPointerDown={() => rotate(1)}>ROTATE</button>
           <button className="touch-btn" onPointerDown={() => move(1, 0)}>RIGHT</button>
         </div>
         <div className="touch-row">

@@ -29,7 +29,7 @@ export function KnifeHitGame({ setScore, paused, onGameOver, setHudInfo }) {
   const stateRef = useRef(makeStage(1));
 
   useEffect(() => {
-    setHudInfo({ level: 1, lives: 6 });
+    setHudInfo({ level: 1, lives: 6, livesLabel: 'KNIVES' });
   }, [setHudInfo]);
 
   const throwKnife = () => {
@@ -97,7 +97,7 @@ export function KnifeHitGame({ setScore, paused, onGameOver, setHudInfo }) {
             st.knivesLeft -= 1;
             st.score += 20;
             setScore(st.score);
-            setHudInfo({ level: st.stage, lives: st.knivesLeft });
+            setHudInfo({ level: st.stage, lives: st.knivesLeft, livesLabel: 'KNIVES' });
             st.fx.burst(LOG_X, LOG_Y + LOG_R, '#d97706', 8);
             sound.play('score');
 
@@ -107,7 +107,7 @@ export function KnifeHitGame({ setScore, paused, onGameOver, setHudInfo }) {
               next.score = total;
               stateRef.current = next;
               setScore(total);
-              setHudInfo({ level: next.stage, lives: next.knivesLeft });
+              setHudInfo({ level: next.stage, lives: next.knivesLeft, livesLabel: 'KNIVES' });
               sound.play('levelUp');
             }
           }

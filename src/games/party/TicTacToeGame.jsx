@@ -14,7 +14,25 @@ function checkWin(b) {
   return null;
 }
 
-export function TicTacToeGame({ score, setScore, paused, onGameOver, setHudInfo }) {
+// Perfect-play minimax (O = CPU maximises, X = player minimises)
+function minimax(b, turn) {
+  const w = checkWin(b);
+  if (w) return { score: w.winner === 'O' ? 10 : -10 };
+  const empty = b.map((v, i) => (v ? -1 : i)).filter((i) => i !== -1);
+  if (!empty.length) return { score: 0 };
+  let best = { score: turn === 'O' ? -Infinity : Infinity, idx: empty[0] };
+  for (const i of empty) {
+    const next = [...b];
+    next[i] = turn;
+    const res = minimax(next, turn === 'O' ? 'X' : 'O').score * 0.9; // prefer faster wins
+    if (turn === 'O' ? res > best.score : res < best.score) best = { score: res, idx: i };
+  }
+  return best;
+}
+
+const MISTAKE_RATE = { easy: 0.45, normal: 0.15, hard: 0 };
+
+export function TicTacToeGame({ score, setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const [board, setBoard] = useState(Array(9).fill(null));
   const [round, setRound] = useState(1);
   const [wins, setWins] = useState(0);
@@ -25,6 +43,7 @@ export function TicTacToeGame({ score, setScore, paused, onGameOver, setHudInfo 
 
   const cpuPick = (b) => {
     const empty = b.map((v, i) => (v ? -1 : i)).filter((i) => i !== -1);
+    if (Math.random() >= (MISTAKE_RATE[difficulty] ?? 0.15)) return minimax(b, 'O').idx;
     for (const mark of ['O', 'X']) {
       for (const i of empty) {
         const test = [...b];

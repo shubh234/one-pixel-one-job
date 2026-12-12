@@ -19,13 +19,14 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
     ball: { ...HOLES[0].ball, vx: 0, vy: 0 },
     drag: null,
     strokes: 0,
+    holeStrokes: 0,
     score: 0,
     ended: false,
     fx: new ParticleFX(),
   });
 
   useEffect(() => {
-    setHudInfo({ level: 'HOLE 1', lives: 8 });
+    setHudInfo({ level: '1/3', levelLabel: 'HOLE', lives: 0, livesLabel: 'STROKES' });
   }, [setHudInfo]);
 
   const toCanvas = (e) => {
@@ -40,6 +41,18 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+
+    const finishHole = (st) => {
+      if (st.holeIdx + 1 >= HOLES.length) {
+        st.ended = true;
+        onGameOver(st.score, `Completed all 3 holes in ${st.strokes} strokes (par 9).`, 'COURSE COMPLETE!');
+        return;
+      }
+      st.holeIdx += 1;
+      st.holeStrokes = 0;
+      st.ball = { ...HOLES[st.holeIdx].ball, vx: 0, vy: 0 };
+      setHudInfo({ level: `${st.holeIdx + 1}/3`, levelLabel: 'HOLE', lives: 0, livesLabel: 'STROKES' });
+    };
 
     return startNormalizedLoop((dt) => {
       const st = stateRef.current;
@@ -62,29 +75,43 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
 
         hole.walls.forEach((w) => {
           if (b.x + 8 > w.x && b.x - 8 < w.x + w.w && b.y + 8 > w.y && b.y - 8 < w.y + w.h) {
-            const ox = Math.min(b.x + 8 - w.x, w.x + w.w - (b.x - 8));
-            const oy = Math.min(b.y + 8 - w.y, w.y + w.h - (b.y - 8));
-            if (ox < oy) b.vx *= -1;
-            else b.vy *= -1;
+            const pl = b.x + 8 - w.x;
+            const pr = w.x + w.w - (b.x - 8);
+            const pt = b.y + 8 - w.y;
+            const pb = w.y + w.h - (b.y - 8);
+            // Push out of the wall face that was hit, then reflect once (no sticking inside obstacles)
+            if (Math.min(pl, pr) < Math.min(pt, pb)) {
+              if (pl < pr) { b.x = w.x - 8; b.vx = -Math.abs(b.vx) * 0.9; }
+              else { b.x = w.x + w.w + 8; b.vx = Math.abs(b.vx) * 0.9; }
+            } else if (pt < pb) { b.y = w.y - 8; b.vy = -Math.abs(b.vy) * 0.9; }
+            else { b.y = w.y + w.h + 8; b.vy = Math.abs(b.vy) * 0.9; }
             sound.play('click');
           }
         });
 
-        if (Math.hypot(b.x - hole.cup.x, b.y - hole.cup.y) < 16) {
-          st.score += Math.max(50, 250 - st.strokes * 25);
+        const cupD = Math.hypot(b.x - hole.cup.x, b.y - hole.cup.y);
+        const spd = Math.hypot(b.vx, b.vy);
+        if (cupD < 13 && spd > 7.5) {
+          // Too hot: the ball lips out and is deflected instead of dropping
+          b.vx += (b.x - hole.cup.x) * 0.08;
+          b.vy += (b.y - hole.cup.y) * 0.08;
+        } else if (cupD < 13 || (cupD < 16 && spd < 3)) {
+          const holePts = Math.max(50, 300 - (st.holeStrokes - 1) * 60);
+          st.score += holePts;
           setScore(st.score);
           st.fx.burst(hole.cup.x, hole.cup.y, '#facc15', 22);
+          st.fx.popup(hole.cup.x, hole.cup.y - 20, st.holeStrokes === 1 ? 'HOLE IN ONE!' : `+${holePts}`, '#facc15');
           sound.play('levelUp');
-
-          if (st.holeIdx + 1 >= HOLES.length) {
-            st.ended = true;
-            onGameOver(st.score, `Completed all 3 holes in ${st.strokes} strokes!`, 'COURSE COMPLETE!');
-            return;
-          }
-          st.holeIdx += 1;
-          st.ball = { ...HOLES[st.holeIdx].ball, vx: 0, vy: 0 };
-          setHudInfo({ level: `HOLE ${st.holeIdx + 1}`, lives: 8 });
+          finishHole(st);
+          return;
         }
+      }
+
+      // Stroke limit: pick up after 8 shots on a hole
+      if (!paused && st.holeStrokes >= 8 && b.vx === 0 && b.vy === 0 && !st.ended) {
+        st.fx.popup(b.x, b.y - 16, 'PICKED UP', '#ef4444');
+        finishHole(st);
+        return;
       }
 
       // Lush mowed green course
@@ -152,6 +179,8 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
         st.ball.vx = (dx / len) * pow;
         st.ball.vy = (dy / len) * pow;
         st.strokes += 1;
+        st.holeStrokes += 1;
+        setHudInfo({ level: `${st.holeIdx + 1}/3`, levelLabel: 'HOLE', lives: st.holeStrokes, livesLabel: 'STROKES' });
         sound.play('shoot');
       }
       st.drag = null;
@@ -164,7 +193,7 @@ export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, []);
+  }, [setHudInfo]);
 
   return (
     <div className="game-stage-wrap">

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -16,8 +17,9 @@ function tableHalfW(y) {
   return TOP_HALF_W + (BOT_HALF_W - TOP_HALF_W) * t;
 }
 
-export function TableTennisGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function TableTennisGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
   const keysRef = useRef({});
   const stateRef = useRef({
     px: 0, // normalized -1..1 across table width
@@ -117,7 +119,7 @@ export function TableTennisGame({ setScore, paused, onGameOver, setHudInfo }) {
         st.px = Math.max(-1.05, Math.min(1.05, st.px));
 
         // CPU tracks ball smoothly
-        const cpuSpeed = 0.017 + Math.min(0.012, st.pPts * 0.0015);
+        const cpuSpeed = (0.017 + Math.min(0.012, st.pPts * 0.0015)) * dm;
         st.cx += Math.sign(st.ball.x - st.cx) * Math.min(Math.abs(st.ball.x - st.cx), cpuSpeed * dt);
         st.cx = Math.max(-0.98, Math.min(0.98, st.cx));
 

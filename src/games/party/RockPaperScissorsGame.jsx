@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useKeyDown } from '../../utils/useKeyDown';
 
 const CHOICES = [
   { id: 'ROCK', label: 'ROCK', beats: 'SCISSORS', color: '#94a3b8' },
@@ -10,6 +11,12 @@ const CHOICES = [
 export function RockPaperScissorsGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [round, setRound] = useState(1);
   const [lives, setLives] = useState(3);
+
+  useKeyDown((e) => {
+    // 1 / 2 / 3 (or R / S) — P is reserved for Pause
+    const i = { 1: 0, 2: 1, 3: 2, r: 0, s: 2 }[e.key.toLowerCase()];
+    if (i !== undefined) { e.preventDefault(); throwMove(CHOICES[i]); }
+  });
   const [result, setResult] = useState('CHOOSE YOUR MOVE!');
   const [lastPair, setLastPair] = useState({ p: '?', c: '?' });
 

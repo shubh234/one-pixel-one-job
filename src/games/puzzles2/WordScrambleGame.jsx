@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { sound } from '../../utils/sound';
+import { useCountdown } from '../../utils/useCountdown';
 
 const WORDS = ['ARCADE', 'JOYSTICK', 'PIXEL', 'TETRIS', 'PACMAN', 'PINBALL', 'GALAGA', 'CRICKET', 'SOLITAIRE', 'BOWLING'];
 
@@ -15,7 +16,7 @@ export function WordScrambleGame({ score, setScore, paused, onGameOver, setHudIn
   const [idx, setIdx] = useState(0);
   const [letters, setLetters] = useState(() => scramble(WORDS[0]));
   const [picked, setPicked] = useState([]);
-  const [timeLeft, setTimeLeft] = useState(60);
+  const [timeLeft, setTimeLeft] = useCountdown(60, paused, () => onGameOver(score, `Solved ${idx} scrambled words!`));
 
   const target = WORDS[idx];
 
@@ -23,20 +24,6 @@ export function WordScrambleGame({ score, setScore, paused, onGameOver, setHudIn
     setHudInfo({ level: idx + 1 });
   }, [idx, setHudInfo]);
 
-  useEffect(() => {
-    if (paused) return;
-    const t = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(t);
-          onGameOver(score, `Solved ${idx} scrambled words!`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [paused, score, idx, onGameOver]);
 
   const pickTile = (i) => {
     if (paused || picked.includes(i)) return;

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
+import { diffMult } from '../../utils/difficulty';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
 
@@ -67,8 +68,9 @@ function drawFighter(ctx, f, isPlayer) {
   ctx.restore();
 }
 
-export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }) {
+export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo, difficulty = 'normal' }) {
   const canvasRef = useRef(null);
+  const dm = diffMult(difficulty);
   const keysRef = useRef({});
   const stateRef = useRef({
     p: { x: 150, y: FLOOR, vy: 0, hp: 100, trailHp: 100, atk: 0, atkType: '', block: false, facing: 1, walk: 0, specialCd: 0 },
@@ -95,6 +97,7 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
     const st = stateRef.current;
     if (paused || st.ended || st.p.atk > 0) return;
     st.p.atk = 15;
+    st.p.atkId = (st.p.atkId || 0) + 1;
     st.p.atkType = type;
     sound.play('shoot');
     if (Math.abs(st.p.x - st.c.x) < range && Math.abs(st.p.y - st.c.y) < 48) {
@@ -117,6 +120,7 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
     const st = stateRef.current;
     if (paused || st.ended || st.p.specialCd > 0) return;
     st.p.atk = 16;
+    st.p.atkId = (st.p.atkId || 0) + 1;
     st.p.atkType = 'punch';
     st.p.specialCd = 90;
     st.projectiles.push({ x: st.p.x + st.p.facing * 24, y: st.p.y - 42, vx: st.p.facing * 6.5, owner: 'p' });
@@ -228,19 +232,42 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
         // Smarter CPU opponent
         const dist = Math.abs(p.x - c.x);
         c.cooldown -= dt;
-        c.block = p.atk > 8 && dist < 85 && Math.random() < 0.35;
+        // Sticky guard decision per player attack (no frame-by-frame flicker)
+        if (p.atk > 8 && dist < 85) {
+          if (c.blockFor === undefined || c.blockFor !== p.atkId) {
+            c.blockFor = p.atkId;
+            c.guard = Math.random() < 0.3 * dm;
+          }
+        } else if (p.atk <= 0) {
+          c.guard = false;
+        }
+        c.block = Boolean(c.guard);
         if (!c.block && dist > 66) {
-          c.x += Math.sign(p.x - c.x) * (2.1 + st.round * 0.25) * dt;
+          c.x += Math.sign(p.x - c.x) * (2.1 + st.round * 0.25) * dm * dt;
           c.walk += 0.22 * dt;
         }
-        if (dist < 78 && c.cooldown <= 0) {
-          c.atk = 16;
+        // CPU attacks now have a visible wind-up, so they can be blocked, jumped or walked away from
+        if (dist < 78 && c.cooldown <= 0 && !c.windup) {
+          c.windup = Math.max(6, 12 / dm);
           c.atkType = Math.random() < 0.5 ? 'punch' : 'kick';
-          c.cooldown = Math.max(22, 42 - st.round * 5);
-          const dmg = p.block ? 3 : 11;
-          p.hp = Math.max(0, p.hp - dmg);
-          st.fx.burst(p.x, p.y - 40, p.block ? '#38bdf8' : '#ef4444', 10);
-          sound.play('hit');
+          c.cooldown = Math.max(22, (46 - st.round * 5) / dm);
+        }
+        if (c.windup) {
+          c.windup -= dt;
+          if (c.windup <= 0) {
+            c.windup = 0;
+            c.atk = 16;
+            const reach = c.atkType === 'kick' ? 86 : 76;
+            const airborne = p.y < FLOOR - 28;
+            if (Math.abs(p.x - c.x) < reach && !(airborne && c.atkType === 'kick')) {
+              const dmg = Math.round((p.block ? 3 : c.atkType === 'kick' ? 13 : 10) * (0.7 + 0.3 * dm));
+              p.hp = Math.max(0, p.hp - dmg);
+              st.fx.burst(p.x, p.y - 40, p.block ? '#38bdf8' : '#ef4444', 10);
+              sound.play('hit');
+            } else {
+              sound.play('click');
+            }
+          }
         }
 
         if (c.hp <= 0) {
@@ -286,6 +313,14 @@ export function IronFistFighterGame({ setScore, paused, onGameOver, setHudInfo }
       };
       drawBar(22, 224, st.p.hp, st.p.trailHp, true);
       drawBar(334, 224, st.c.hp, st.c.trailHp, false);
+      // Telegraph the CPU's incoming attack
+      if (st.c.windup > 0) {
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 22px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('!', st.c.x, st.c.y - 96);
+        ctx.textAlign = 'left';
+      }
 
       // Center timer box
       ctx.fillStyle = '#1e293b';

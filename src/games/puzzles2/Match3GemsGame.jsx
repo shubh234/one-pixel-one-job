@@ -42,7 +42,7 @@ export function Match3GemsGame({ score, setScore, paused, onGameOver, setHudInfo
   const targetScore = level * 450;
 
   useEffect(() => {
-    setHudInfo({ level, lives: moves });
+    setHudInfo({ level, lives: moves, livesLabel: 'MOVES' });
   }, [level, moves, setHudInfo]);
 
   const tap = (r, c) => {
