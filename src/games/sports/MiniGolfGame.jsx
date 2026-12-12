@@ -1,0 +1,173 @@
+import React, { useEffect, useRef } from 'react';
+import { sound } from '../../utils/sound';
+import { startNormalizedLoop } from '../../utils/gameLoop';
+import { ParticleFX } from '../../utils/canvasFX';
+
+const W = 520;
+const H = 360;
+
+const HOLES = [
+  { ball: { x: 80, y: 180 }, cup: { x: 430, y: 180 }, walls: [{ x: 240, y: 100, w: 22, h: 120 }] },
+  { ball: { x: 80, y: 290 }, cup: { x: 430, y: 80 }, walls: [{ x: 200, y: 160, w: 140, h: 22 }, { x: 320, y: 60, w: 22, h: 120 }] },
+  { ball: { x: 80, y: 180 }, cup: { x: 440, y: 180 }, walls: [{ x: 210, y: 40, w: 22, h: 140 }, { x: 320, y: 180, w: 22, h: 140 }] },
+];
+
+export function MiniGolfGame({ setScore, paused, onGameOver, setHudInfo }) {
+  const canvasRef = useRef(null);
+  const stateRef = useRef({
+    holeIdx: 0,
+    ball: { ...HOLES[0].ball, vx: 0, vy: 0 },
+    drag: null,
+    strokes: 0,
+    score: 0,
+    ended: false,
+    fx: new ParticleFX(),
+  });
+
+  useEffect(() => {
+    setHudInfo({ level: 'HOLE 1', lives: 8 });
+  }, [setHudInfo]);
+
+  const toCanvas = (e) => {
+    const rect = canvasRef.current.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * W,
+      y: ((e.clientY - rect.top) / rect.height) * H,
+    };
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    return startNormalizedLoop((dt) => {
+      const st = stateRef.current;
+      if (st.ended) return;
+
+      const hole = HOLES[st.holeIdx];
+      const b = st.ball;
+
+      if (!paused && (Math.abs(b.vx) > 0.05 || Math.abs(b.vy) > 0.05)) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vx *= Math.pow(0.97, dt);
+        b.vy *= Math.pow(0.97, dt);
+        if (Math.hypot(b.vx, b.vy) < 0.08) { b.vx = 0; b.vy = 0; }
+
+        if (b.x < 24) { b.x = 24; b.vx = Math.abs(b.vx); sound.play('click'); }
+        if (b.x > W - 24) { b.x = W - 24; b.vx = -Math.abs(b.vx); sound.play('click'); }
+        if (b.y < 24) { b.y = 24; b.vy = Math.abs(b.vy); sound.play('click'); }
+        if (b.y > H - 24) { b.y = H - 24; b.vy = -Math.abs(b.vy); sound.play('click'); }
+
+        hole.walls.forEach((w) => {
+          if (b.x + 8 > w.x && b.x - 8 < w.x + w.w && b.y + 8 > w.y && b.y - 8 < w.y + w.h) {
+            const ox = Math.min(b.x + 8 - w.x, w.x + w.w - (b.x - 8));
+            const oy = Math.min(b.y + 8 - w.y, w.y + w.h - (b.y - 8));
+            if (ox < oy) b.vx *= -1;
+            else b.vy *= -1;
+            sound.play('click');
+          }
+        });
+
+        if (Math.hypot(b.x - hole.cup.x, b.y - hole.cup.y) < 16) {
+          st.score += Math.max(50, 250 - st.strokes * 25);
+          setScore(st.score);
+          st.fx.burst(hole.cup.x, hole.cup.y, '#facc15', 22);
+          sound.play('levelUp');
+
+          if (st.holeIdx + 1 >= HOLES.length) {
+            st.ended = true;
+            onGameOver(st.score, `Completed all 3 holes in ${st.strokes} strokes!`, 'COURSE COMPLETE!');
+            return;
+          }
+          st.holeIdx += 1;
+          st.ball = { ...HOLES[st.holeIdx].ball, vx: 0, vy: 0 };
+          setHudInfo({ level: `HOLE ${st.holeIdx + 1}`, lives: 8 });
+        }
+      }
+
+      // Lush mowed green course
+      ctx.fillStyle = '#14532d';
+      ctx.fillRect(0, 0, W, H);
+      for (let x = 16; x < W - 16; x += 32) {
+        ctx.fillStyle = Math.floor(x / 32) % 2 === 0 ? '#16a34a' : '#15803d';
+        ctx.fillRect(x, 16, Math.min(32, W - 16 - x), H - 32);
+      }
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, W - 32, H - 32);
+
+      // Obstacles
+      hole.walls.forEach((w) => {
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+      });
+
+      // Cup & Flag
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(hole.cup.x, hole.cup.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(hole.cup.x - 1, hole.cup.y - 38, 2, 38);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(hole.cup.x + 1, hole.cup.y - 38);
+      ctx.lineTo(hole.cup.x + 18, hole.cup.y - 31);
+      ctx.lineTo(hole.cup.x + 1, hole.cup.y - 24);
+      ctx.closePath(); ctx.fill();
+
+      // Drag aim arrow
+      if (st.drag) {
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x + (b.x - st.drag.x), b.y + (b.y - st.drag.y));
+        ctx.stroke();
+      }
+
+      // Golf Ball
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, Math.PI * 2); ctx.fill();
+
+      st.fx.updateAndDraw(ctx, dt);
+    });
+  }, [paused, onGameOver, setScore, setHudInfo]);
+
+  return (
+    <div className="game-stage-wrap">
+      <canvas
+        ref={canvasRef}
+        width={W}
+        height={H}
+        className="game-canvas"
+        onPointerDown={(e) => {
+          const st = stateRef.current;
+          if (paused || Math.hypot(st.ball.vx, st.ball.vy) > 0.1) return;
+          st.drag = toCanvas(e);
+        }}
+        onPointerMove={(e) => {
+          if (stateRef.current.drag) stateRef.current.drag = toCanvas(e);
+        }}
+        onPointerUp={() => {
+          const st = stateRef.current;
+          if (!st.drag) return;
+          const dx = st.ball.x - st.drag.x;
+          const dy = st.ball.y - st.drag.y;
+          const len = Math.hypot(dx, dy);
+          if (len > 6) {
+            const pow = Math.min(10, len * 0.085);
+            st.ball.vx = (dx / len) * pow;
+            st.ball.vy = (dy / len) * pow;
+            st.strokes += 1;
+            sound.play('shoot');
+          }
+          st.drag = null;
+        }}
+      />
+    </div>
+  );
+}
