@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const COLS = 15;
 const ROWS = 11;
@@ -151,13 +152,10 @@ export function BoulderDashGame({ setScore, paused, onGameOver, setHudInfo }) {
         }
       }
 
-      // Rockford Miner Hero
+      // Rockford Miner Hero Sprite
       const px = st.px * TILE;
       const py = st.py * TILE;
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(px + 6, py + 4, 20, 8);
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(px + 8, py + 12, 16, 16);
+      drawSprite(ctx, SPRITES.hero, { ...PALETTE, R: '#facc15', B: '#22c55e' }, px + 16, py + 16, 2.3);
       st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);

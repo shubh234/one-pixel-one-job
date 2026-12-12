@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawSkyBackdrop, ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 560;
 const H = 340;
@@ -143,30 +144,23 @@ export function MetalCommandoGame({ setScore, paused, onGameOver, setHudInfo }) 
       st.enemies.forEach((e) => {
         if (e.tank) {
           ctx.fillStyle = '#3f6212';
-          ctx.fillRect(e.x, e.y + 10, e.w, e.h - 10);
+          ctx.fillRect(e.x, e.y + 10, e.w, e.h - 14);
           ctx.fillRect(e.x + 8, e.y, 24, 12);
           ctx.fillStyle = '#1e293b';
-          ctx.fillRect(e.x - 8, e.y + 4, 14, 5);
+          ctx.fillRect(e.x - 10, e.y + 4, 18, 5);
+          ctx.fillRect(e.x + 2, e.y + e.h - 6, e.w - 4, 6);
+          ctx.fillStyle = '#64748b';
+          for (let wx = e.x + 5; wx < e.x + e.w - 5; wx += 9) ctx.fillRect(wx, e.y + e.h - 5, 5, 4);
         } else {
-          ctx.fillStyle = '#15803d';
-          ctx.fillRect(e.x + 3, e.y + 8, 16, 20);
-          ctx.fillStyle = '#fed7aa';
-          ctx.fillRect(e.x + 5, e.y, 12, 9);
+          drawSprite(ctx, SPRITES.ninja, { ...PALETTE, K: '#14532d', R: '#84cc16' }, e.x + 11, e.y + 14, 2.3, true);
         }
       });
 
       // Commando Hero
       if (Math.floor(st.p.invuln / 4) % 2 === 0) {
-        const px = st.p.x;
-        const py = st.p.y;
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(px, py + 10, 18, 20);
-        ctx.fillStyle = '#fed7aa';
-        ctx.fillRect(px + 2, py, 14, 10);
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(px, py + 1, 16, 3);
+        drawSprite(ctx, SPRITES.hero, PALETTE, st.p.x + 10, st.p.y + 15, 2.5);
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(px + 12, py + 12, 16, 5); // blaster
+        ctx.fillRect(st.p.x + 14, st.p.y + 13, 16, 5);
       }
 
       ctx.fillStyle = '#fde047';

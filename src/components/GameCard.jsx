@@ -40,7 +40,7 @@ export function GameCard({ game, bestScore, isFavorite, onToggleFavorite, onOpen
         <div className="game-card-stage">
           {game.popular && <span className="card-badge popular">HOT</span>}
           {game.isNew && <span className="card-badge new">NEW</span>}
-          <PixelIcon art={game.art} size={46} />
+          <PixelIcon art={game.art} size={52} />
           <span className="card-play-chip">
             <Play size={12} fill="currentColor" />
           </span>

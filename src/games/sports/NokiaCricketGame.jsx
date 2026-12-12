@@ -321,7 +321,15 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.ellipse(CX, 200, 236, 154, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 22-yard tan pitch & creases
+      // 22-yard tan pitch, creases & 30-yard inner circle
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(CX, 205, 138, 98, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
       ctx.fillStyle = '#d6b37c';
       ctx.fillRect(CX - 28, BOWL_Y - 12, 56, CREASE_Y - BOWL_Y + 34);
       ctx.fillStyle = '#c29b61';
@@ -332,6 +340,25 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.moveTo(CX - 36, BOWL_Y + 4); ctx.lineTo(CX + 36, BOWL_Y + 4);
       ctx.moveTo(CX - 38, CREASE_Y - 4); ctx.lineTo(CX + 38, CREASE_Y - 4);
       ctx.stroke();
+
+      // Pitch Bounce Target Marker during bowl
+      if (st.phase === 'bowl' && !st.ball.bounced) {
+        ctx.strokeStyle = st.delivery.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(st.ball.x, st.delivery.bounceY, 8, 4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Sweet-spot Timing Ring at crease
+      if (st.phase === 'bowl') {
+        const inZone = st.ball.y >= CREASE_Y - 34 && st.ball.y <= CREASE_Y + 12;
+        ctx.strokeStyle = inZone ? '#22c55e' : 'rgba(250,204,21,0.35)';
+        ctx.lineWidth = inZone ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.ellipse(CX, CREASE_Y - 8, 18, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Bowler end stumps
       ctx.fillStyle = '#fef08a';
@@ -351,10 +378,13 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
         [-7, 0, 7].forEach((ox) => ctx.fillRect(CX + ox - 1, CREASE_Y + 4, 2, 14));
       }
 
-      // Fielders (Blue kit)
+      // Fielders (Blue kit with caps & legs)
       st.fielders.forEach((f) => {
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath(); ctx.ellipse(f.x, f.y + 8, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(f.x, f.y + 10, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(f.x - 4, f.y + 5, 3, 5);
+        ctx.fillRect(f.x + 1, f.y + 5, 3, 5);
         ctx.fillStyle = '#2563eb';
         ctx.fillRect(f.x - 5, f.y - 4, 10, 10);
         ctx.fillStyle = '#fed7aa';
@@ -363,19 +393,38 @@ export function NokiaCricketGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.fillRect(f.x - 4, f.y - 12, 8, 3);
       });
 
-      // Bowler (Blue kit)
+      // Wicket-Keeper crouching behind stumps
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(CX - 5, CREASE_Y + 24, 10, 9);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(CX - 4, CREASE_Y + 18, 8, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(CX - 8, CREASE_Y + 24, 3, 4);
+      ctx.fillRect(CX + 5, CREASE_Y + 24, 3, 4);
+
+      // Bowler (Blue kit + animated bowling arm)
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(CX - 4, st.bowlerY + 4, 3, 6);
+      ctx.fillRect(CX + 1, st.bowlerY + 4, 3, 6);
       ctx.fillStyle = '#1d4ed8';
       ctx.fillRect(CX - 6, st.bowlerY - 8, 12, 12);
       ctx.fillStyle = '#fed7aa';
       ctx.fillRect(CX - 4, st.bowlerY - 15, 8, 7);
+      if (st.phase === 'runup') {
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(CX + 6, st.bowlerY - 14 + Math.sin(st.bowlerY * 0.4) * 5, 3, 8);
+      }
 
-      // Batsman (Red/Gold kit) + animated bat swing
+      // Batsman (Red/Gold kit with pads, helmet visor & willow bat)
       ctx.fillStyle = '#dc2626';
       ctx.fillRect(CX - 18, CREASE_Y - 16, 12, 14);
       ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(CX - 17, CREASE_Y - 2, 10, 9);
-      ctx.fillStyle = '#fbbf24'; // helmet
+      ctx.fillRect(CX - 17, CREASE_Y - 2, 4, 10);
+      ctx.fillRect(CX - 11, CREASE_Y - 2, 4, 10);
+      ctx.fillStyle = '#fbbf24';
       ctx.fillRect(CX - 17, CREASE_Y - 24, 10, 8);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(CX - 13, CREASE_Y - 21, 6, 3);
 
       ctx.save();
       ctx.translate(CX - 8, CREASE_Y - 6);

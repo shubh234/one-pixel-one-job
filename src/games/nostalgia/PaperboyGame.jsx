@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 460;
 const H = 400;
@@ -110,30 +111,58 @@ export function PaperboyGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.fillStyle = '#facc15';
       for (let y = -((st.scroll) % 40); y < H; y += 40) ctx.fillRect(W / 2 + 65, y, 4, 20);
 
+      // Houses with pitched roofs, windows, and mailboxes
       st.houses.forEach((h) => {
         ctx.fillStyle = h.delivered ? '#4ade80' : '#f97316';
-        ctx.fillRect(14, h.y, 82, 76);
+        ctx.fillRect(14, h.y + 12, 82, 64);
+        ctx.fillStyle = '#7c2d12';
+        ctx.beginPath();
+        ctx.moveTo(10, h.y + 14);
+        ctx.lineTo(55, h.y - 6);
+        ctx.lineTo(100, h.y + 14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(28, h.y + 26, 18, 16);
+        ctx.fillRect(62, h.y + 26, 18, 16);
         ctx.fillStyle = '#78350f';
-        ctx.fillRect(102, h.y + 32, 16, 16);
+        ctx.fillRect(46, h.y + 48, 18, 28);
+        ctx.fillStyle = h.delivered ? '#22c55e' : '#b45309';
+        ctx.fillRect(102, h.y + 32, 16, 14);
       });
 
+      // Cars & Cones
       st.hazards.forEach((hz) => {
         if (hz.type === 'car') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(hz.x - 17, hz.y - 16, 4, 10);
+          ctx.fillRect(hz.x + 13, hz.y - 16, 4, 10);
+          ctx.fillRect(hz.x - 17, hz.y + 6, 4, 10);
+          ctx.fillRect(hz.x + 13, hz.y + 6, 4, 10);
           ctx.fillStyle = '#38bdf8';
           ctx.fillRect(hz.x - 14, hz.y - 20, 28, 40);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(hz.x - 10, hz.y - 8, 20, 14);
         } else {
           ctx.fillStyle = '#f97316';
           ctx.beginPath(); ctx.moveTo(hz.x, hz.y - 12); ctx.lineTo(hz.x + 10, hz.y + 10); ctx.lineTo(hz.x - 10, hz.y + 10); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(hz.x - 5, hz.y, 10, 4);
         }
       });
 
       ctx.fillStyle = '#f8fafc';
-      st.papers.forEach((p) => ctx.fillRect(p.x - 6, p.y - 3, 12, 6));
+      st.papers.forEach((p) => {
+        ctx.fillRect(p.x - 6, p.y - 3, 12, 6);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(p.x - 4, p.y - 1, 8, 2);
+        ctx.fillStyle = '#f8fafc';
+      });
 
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(st.px - 8, H - 72, 16, 22);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(st.px - 6, H - 80, 12, 8);
+      // Paperboy Cyclist Sprite
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(st.px - 2, H - 84, 4, 28);
+      drawSprite(ctx, SPRITES.hero, PALETTE, st.px, H - 68, 2.2);
 
       st.fx.updateAndDraw(ctx, dt);
     });

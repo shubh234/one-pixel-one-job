@@ -68,6 +68,8 @@ body {
   min-width: 320px;
   max-width: 100%;
   background-color: var(--paper);
+  background-image: radial-gradient(var(--line) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
   color: var(--ink);
   font-family: var(--sans-font);
   -webkit-font-smoothing: antialiased;
@@ -621,10 +623,12 @@ button {
 }
 
 .featured-art-stage {
-  height: 116px;
+  height: 120px;
   display: grid;
   place-items: center;
-  background: var(--card-bg);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(rgba(23, 18, 31, 0.08) 1px, transparent 1px);
+  background-size: 10px 10px;
   border-bottom: 2px solid var(--ink);
 }
 
@@ -891,10 +895,13 @@ button {
 }
 
 .game-card-stage {
-  height: 98px;
+  height: 106px;
   display: grid;
   place-items: center;
-  background: var(--card-bg);
+  background-color: var(--card-bg);
+  background-image: radial-gradient(rgba(23, 18, 31, 0.08) 1px, transparent 1px);
+  background-size: 10px 10px;
+  border-top: 5px solid var(--card-accent);
   border-bottom: 2px solid var(--ink);
   position: relative;
 }
@@ -1611,6 +1618,8 @@ button {
   max-width: 100%;
   max-height: calc(100dvh - 195px);
   object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
   border: 3px solid var(--ink);
   border-radius: 12px;
   box-shadow: 0 8px 0 0 var(--ink);

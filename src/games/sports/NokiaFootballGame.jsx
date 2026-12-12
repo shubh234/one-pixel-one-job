@@ -142,26 +142,35 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
-    const drawPlayer = (x, y, kit, isActive, hasBall) => {
+    const drawPlayer = (x, y, kit, isActive, isGK, clock) => {
       if (isActive) {
         ctx.strokeStyle = '#fde047';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(x, y + 6, 11, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y + 7, 11, 5, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.fillStyle = 'rgba(0,0,0,0.32)';
       ctx.beginPath();
-      ctx.ellipse(x, y + 6, 7, 3, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 7, 7, 3, 0, 0, Math.PI * 2);
       ctx.fill();
+      const legStep = Math.sin(clock * 14 + x * 0.2) * 2;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(x - 4, y + 3 + legStep, 3, 5);
+      ctx.fillRect(x + 1, y + 3 - legStep, 3, 5);
       ctx.fillStyle = kit;
       ctx.fillRect(x - 5, y - 6, 10, 10);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x - 2, y - 5, 4, 8);
+      if (isGK) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x - 8, y - 4, 3, 4);
+        ctx.fillRect(x + 5, y - 4, 3, 4);
+      }
       ctx.fillStyle = '#fed7aa';
       ctx.fillRect(x - 4, y - 12, 8, 6);
-      if (hasBall) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(x - 2, y - 15, 4, 2);
-      }
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x - 4, y - 14, 8, 3);
     };
 
     return startNormalizedLoop((dt) => {
@@ -349,20 +358,28 @@ export function NokiaFootballGame({ setScore, paused, onGameOver, setHudInfo }) 
       ctx.strokeRect(PITCH_L, MID_Y - 68, 56, 136);
       ctx.strokeRect(PITCH_R - 56, MID_Y - 68, 56, 136);
 
-      // Goal nets
+      // Goal nets with mesh
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.fillRect(PITCH_L - 16, GOAL_TOP, 16, GOAL_BOT - GOAL_TOP);
       ctx.fillRect(PITCH_R, GOAL_TOP, 16, GOAL_BOT - GOAL_TOP);
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1;
+      for (let ny = GOAL_TOP + 10; ny < GOAL_BOT; ny += 12) {
+        ctx.beginPath();
+        ctx.moveTo(PITCH_L - 16, ny); ctx.lineTo(PITCH_L, ny);
+        ctx.moveTo(PITCH_R, ny); ctx.lineTo(PITCH_R + 16, ny);
+        ctx.stroke();
+      }
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2.5;
       ctx.strokeRect(PITCH_L - 16, GOAL_TOP, 16, GOAL_BOT - GOAL_TOP);
       ctx.strokeRect(PITCH_R, GOAL_TOP, 16, GOAL_BOT - GOAL_TOP);
 
       // Players & Goalkeepers
-      drawPlayer(st.gkA.x, st.gkA.y, '#f59e0b', false, false);
-      drawPlayer(st.gkB.x, st.gkB.y, '#a855f7', false, false);
-      st.teamA.forEach((m, i) => drawPlayer(m.x, m.y, '#ef4444', i === st.activeIdx, false));
-      st.teamB.forEach((b) => drawPlayer(b.x, b.y, '#3b82f6', false, false));
+      drawPlayer(st.gkA.x, st.gkA.y, '#f59e0b', false, true, st.clock);
+      drawPlayer(st.gkB.x, st.gkB.y, '#a855f7', false, true, st.clock);
+      st.teamA.forEach((m, i) => drawPlayer(m.x, m.y, '#ef4444', i === st.activeIdx, false, st.clock));
+      st.teamB.forEach((b) => drawPlayer(b.x, b.y, '#3b82f6', false, false, st.clock));
 
       // Ball
       ctx.fillStyle = 'rgba(0,0,0,0.38)';

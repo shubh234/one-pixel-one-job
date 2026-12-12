@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawClouds, drawRollingHills, drawSkyBackdrop, ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 560;
 const H = 300;
@@ -125,10 +126,11 @@ export function InfiniteRunnerGame({ setScore, paused, onGameOver, setHudInfo })
 
       const pH = st.ducking && st.onGround ? 14 : 26;
       const pTop = st.ducking && st.onGround ? GROUND - 14 : st.py;
-      ctx.fillStyle = '#2563eb';
-      ctx.fillRect(96, pTop, 18, pH);
-      ctx.fillStyle = '#fde047';
-      ctx.fillRect(106, pTop + 3, 6, 4);
+      ctx.save();
+      ctx.translate(105, pTop + pH / 2);
+      if (st.ducking && st.onGround) ctx.scale(1.15, 0.58);
+      drawSprite(ctx, SPRITES.hero, PALETTE, 0, 0, 2.2);
+      ctx.restore();
 
       st.fx.updateAndDraw(ctx, dt);
     });

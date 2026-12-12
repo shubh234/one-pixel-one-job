@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 440;
 const H = 440;
@@ -153,11 +154,8 @@ export function CentipedeGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.fillRect(s.x + 1, s.y - 3, 2, 2);
       });
 
-      // Blaster
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(st.px, st.py - 12); ctx.lineTo(st.px + 11, st.py + 10); ctx.lineTo(st.px - 11, st.py + 10);
-      ctx.closePath(); ctx.fill();
+      // Blaster Ship Sprite
+      drawSprite(ctx, SPRITES.ship, PALETTE, st.px, st.py, 2.2);
 
       ctx.fillStyle = '#fde047';
       st.bullets.forEach((b) => ctx.fillRect(b.x - 1.5, b.y, 3, 10));

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 380;
 const H = 480;
@@ -132,12 +133,7 @@ export function DoodleClimberGame({ setScore, paused, onGameOver, setHudInfo }) 
 
       // Doodle Jumper Sprite
       const py = st.py - st.camY;
-      ctx.fillStyle = '#84cc16';
-      ctx.fillRect(st.px - 11, py - 12, 22, 22);
-      ctx.fillRect(st.px + 8, py - 8, 8, 5); // snout
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(st.px - 4, py - 8, 3, 3);
-      ctx.fillRect(st.px + 2, py - 8, 3, 3);
+      drawSprite(ctx, SPRITES.frog, { ...PALETTE, G: '#84cc16' }, st.px, py, 2.6);
       ctx.fillStyle = '#22c55e';
       ctx.fillRect(st.px - 9, py + 10, 5, 5);
       ctx.fillRect(st.px + 4, py + 10, 5, 5);

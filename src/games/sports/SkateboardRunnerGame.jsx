@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawClouds, drawSkyBackdrop, ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 540;
 const H = 320;
@@ -133,19 +134,8 @@ export function SkateboardRunnerGame({ setScore, paused, onGameOver, setHudInfo 
         ctx.beginPath(); ctx.arc(c.x, c.y, 8, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Skater + Skateboard
-      ctx.save();
-      ctx.translate(96, st.py + 14);
-      ctx.rotate(st.rot);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-16, 10, 32, 4);
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(-10, 15, 3, 0, Math.PI * 2); ctx.arc(10, 15, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(-6, -8, 12, 18);
-      ctx.fillStyle = '#fed7aa';
-      ctx.fillRect(-5, -16, 10, 8);
-      ctx.restore();
+      // Pixel Skater + Skateboard
+      drawSprite(ctx, SPRITES.skater, PALETTE, 96, st.py + 12, 2.8, false, st.rot);
 
       st.fx.updateAndDraw(ctx, dt);
     });

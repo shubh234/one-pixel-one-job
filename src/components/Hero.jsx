@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowDown, Play } from 'lucide-react';
-import { HeroArcadeCabinet } from './PixelArt';
+import { HeroArcadeCabinet, PixelIcon } from './PixelArt';
 import { sound } from '../utils/sound';
 
 export function Hero({ onPlayNow, onExplore, totalPlays }) {
@@ -57,6 +57,18 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
         </div>
 
         <div className="hero-visual">
+          <div className="float-sprite sprite-1" aria-hidden="true">
+            <PixelIcon art="maze-chase" size={32} />
+          </div>
+          <div className="float-sprite sprite-2" aria-hidden="true">
+            <PixelIcon art="space-invaders" size={32} />
+          </div>
+          <div className="float-sprite sprite-3" aria-hidden="true">
+            <PixelIcon art="super-plumber-bros" size={32} />
+          </div>
+          <div className="float-sprite sprite-4" aria-hidden="true">
+            <PixelIcon art="nokia-bounce" size={32} />
+          </div>
           <HeroArcadeCabinet />
         </div>
       </div>

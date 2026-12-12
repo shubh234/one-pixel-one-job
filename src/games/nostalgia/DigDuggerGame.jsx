@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const COLS = 15;
 const ROWS = 13;
@@ -147,21 +148,24 @@ export function DigDuggerGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.beginPath(); ctx.moveTo(st.p.x, st.p.y); ctx.lineTo(st.p.x + st.p.dir * 32, st.p.y); ctx.stroke();
       }
 
-      // Pooka Monsters
+      // Pooka Monsters with goggles & feet
       st.monsters.forEach((m) => {
         if (!m.alive) return;
         const r = 10 + m.inflate * 5;
         ctx.fillStyle = '#ef4444';
         ctx.beginPath(); ctx.arc(m.x, m.y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(m.x - 6, m.y - 5, 12, 6);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(m.x - 4, m.y - 3, 3, 3);
+        ctx.fillRect(m.x + 1, m.y - 3, 3, 3);
         ctx.fillStyle = '#facc15';
-        ctx.fillRect(m.x - 5, m.y - 4, 10, 5);
+        ctx.fillRect(m.x - 6, m.y + r - 2, 4, 4);
+        ctx.fillRect(m.x + 2, m.y + r - 2, 4, 4);
       });
 
-      // Dig Dug Hero
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(st.p.x - 9, st.p.y - 9, 18, 18);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(st.p.x - 7, st.p.y - 7, 14, 6);
+      // Dig Dug Hero Sprite
+      drawSprite(ctx, SPRITES.hero, { ...PALETTE, R: '#f8fafc', B: '#38bdf8' }, st.p.x, st.p.y, 2.0, st.p.dir < 0);
       st.fx.updateAndDraw(ctx, dt);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
