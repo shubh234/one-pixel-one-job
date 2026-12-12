@@ -7,6 +7,7 @@ const KEYS = {
   TOTAL_PLAYS: 'arcade_total_plays',
   PLAY_TIME: 'arcade_play_time',
   PLAY_COUNTS: 'arcade_play_counts',
+  PLAYER_NAME: 'arcade_player_name',
 };
 
 function readJSON(key, fallback) {
@@ -99,6 +100,31 @@ export function addPlayTime(seconds) {
 
 export function getPlayCounts() {
   return readJSON(KEYS.PLAY_COUNTS, {});
+}
+
+const ADJECTIVES = [
+  'PIXEL', 'NEON', 'TURBO', 'RETRO', 'HYPER', 'CYBER', 'LASER', 'COSMIC',
+  'SUPER', 'MEGA', 'ASTRO', 'NITRO', 'BIT', 'FLASH', 'SHADOW', 'GOLDEN',
+];
+
+const NOUNS = [
+  'FOX', 'VIPER', 'KNIGHT', 'ACE', 'HAWK', 'WOLF', 'TIGER', 'BOT',
+  'RIDER', 'GHOST', 'SPARK', 'COMET', 'NINJA', 'DRAGON', 'FALCON', 'HERO',
+];
+
+export function getPlayerName() {
+  try {
+    const existing = localStorage.getItem(KEYS.PLAYER_NAME);
+    if (existing && existing.trim()) return existing;
+    const adj = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+    const noun = NOUNS[Math.floor(Math.random() * NOUNS.length)];
+    const num = Math.floor(10 + Math.random() * 90);
+    const name = `${adj} ${noun} ${num}`;
+    localStorage.setItem(KEYS.PLAYER_NAME, name);
+    return name;
+  } catch {
+    return 'PIXEL ACE';
+  }
 }
 
 export function formatDuration(totalSeconds) {

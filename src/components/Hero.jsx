@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ArrowDown, Play } from 'lucide-react';
 import { HeroArcadeCabinet, PixelIcon } from './PixelArt';
 import { sound } from '../utils/sound';
+import { getPlayerName } from '../utils/storage';
 
 export function Hero({ onPlayNow, onExplore, totalPlays }) {
+  const playerName = useMemo(() => getPlayerName(), []);
   return (
     <section className="hero-section">
       <div className="hero-inner">
         <div className="hero-text">
           <div className="hero-badge">
             <span className="blink-dot" />
-            <span className="pix">PLAYER 1 READY · 117 GAMES</span>
+            <span className="pix">{playerName} READY · 117 GAMES</span>
           </div>
           <h1 id="hero-lede">
             Insert coin.
