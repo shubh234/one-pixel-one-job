@@ -30,6 +30,45 @@ import { Leaderboard } from './components/Leaderboard';
 import { FullscreenGame } from './components/FullscreenGame';
 import { PixelIcon } from './components/PixelArt';
 
+const TOP_SLUGS = [
+  'snake',
+  'maze-chase',
+  'tetris',
+  'space-invaders',
+  'brick-breaker',
+  'flappy-flight',
+  'nokia-cricket',
+  'nokia-football',
+  'nokia-bounce',
+  'space-impact',
+  'road-rash',
+  'ski-free',
+  'dr-pixel',
+  'super-plumber-bros',
+  'iron-fist-arena',
+  'speed-hedgehog',
+  'metal-commando',
+  'dino-no-internet',
+  'space-pinball',
+  'duck-hunt',
+  'frogger',
+  'table-tennis',
+  'solitaire',
+  '2048',
+  'minesweeper',
+  'air-hockey',
+  'penalty-shootout',
+  'pixel-racer',
+  'pipe-dream',
+  'pong',
+];
+
+const rankScore = (g) => {
+  const idx = TOP_SLUGS.indexOf(g.slug);
+  if (idx !== -1) return idx;
+  return 1000 + (g.popular ? 0 : 200) + (g.isNew ? 0 : 100) + g.id;
+};
+
 export default function App() {
   const [view, setView] = useState('home'); // 'home' | 'leaderboard'
   const [activeGame, setActiveGame] = useState(null);
@@ -104,7 +143,7 @@ export default function App() {
         return false;
       }
       return true;
-    });
+    }).sort((a, b) => rankScore(a) - rankScore(b));
   }, [category, shelfFilter, favorites, query]);
 
   return (
