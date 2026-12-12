@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 460;
 const H = 420;
@@ -177,15 +178,9 @@ export function CrossyHopGame({ setScore, paused, onGameOver, setHudInfo }) {
         }
       }
 
-      // Pixel Frog / Chick hero
+      // Pixel Frog Hero
       const py = H - (st.rowIdx - camRow) * ROW_H - ROW_H / 2 - Math.sin((st.hopAnim / 8) * Math.PI) * 8;
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(st.px - 10, py - 10, 20, 20);
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(st.px - 4, py - 13, 8, 4); // crest
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(st.px - 6, py - 6, 4, 4);
-      ctx.fillRect(st.px + 2, py - 6, 4, 4);
+      drawSprite(ctx, SPRITES.frog, { ...PALETTE, G: '#facc15', K: '#78350f' }, st.px, py, 2.4);
 
       st.fx.updateAndDraw(ctx, dt);
     });

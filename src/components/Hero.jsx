@@ -10,7 +10,7 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
         <div className="hero-text">
           <div className="hero-badge">
             <span className="blink-dot" />
-            <span className="pix">PLAYER 1 READY · 112 GAMES</span>
+            <span className="pix">PLAYER 1 READY · 117 GAMES</span>
           </div>
           <h1 id="hero-lede">
             Insert coin.
@@ -39,7 +39,7 @@ export function Hero({ onPlayNow, onExplore, totalPlays }) {
                 onExplore();
               }}
             >
-              <span>Explore 112 Games</span>
+              <span>Explore 117 Games</span>
               <ArrowDown size={15} />
             </button>
           </div>

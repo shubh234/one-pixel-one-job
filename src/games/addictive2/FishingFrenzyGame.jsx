@@ -114,21 +114,42 @@ export function FishingFrenzyGame({ setScore, paused, onGameOver, setHudInfo }) 
       ctx.fillStyle = '#0369a1';
       ctx.fillRect(0, 70, W, H - 70);
 
-      // Boat
-      ctx.fillStyle = '#92400e';
-      ctx.fillRect(W / 2 - 28, 42, 56, 20);
+      // Boat & Fisherman
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(W / 2 - 32, 42, 64, 18);
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(W / 2 - 28, 38, 56, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(W / 2 - 6, 22, 12, 16);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(W / 2 - 5, 13, 10, 9);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(W / 2 - 7, 10, 14, 4);
 
       const hx = W / 2 + Math.sin(st.angle) * st.hookLen;
       const hy = 50 + Math.cos(st.angle) * st.hookLen;
       ctx.strokeStyle = '#f8fafc';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(W / 2, 50); ctx.lineTo(hx, hy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W / 2 + 10, 34); ctx.lineTo(hx, hy); ctx.stroke();
       ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.arc(hx, hy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI * 2); ctx.fill();
 
+      // Pixel-art Fish with tails, fins & eyes
       st.fish.forEach((f) => {
+        const dir = f.vx >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(Math.round(f.x), Math.round(f.y));
+        ctx.scale(dir, 1);
         ctx.fillStyle = f.color;
-        ctx.fillRect(f.x - 14, f.y - 8, 28, 16);
+        ctx.fillRect(-10, -7, 20, 14);
+        ctx.fillRect(-16, -9, 7, 18); // tail fin
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-3, -10, 7, 4); // dorsal fin
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(4, -4, 4, 4);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(6, -3, 2, 2);
+        ctx.restore();
       });
     });
   }, [paused, onGameOver, setScore, setHudInfo]);

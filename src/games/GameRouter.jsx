@@ -87,6 +87,11 @@ import { SpeedHedgehogGame } from './adventure/SpeedHedgehogGame';
 import { MetalCommandoGame } from './arcade/MetalCommandoGame';
 import { NokiaCricketGame } from './sports/NokiaCricketGame';
 import { NokiaFootballGame } from './sports/NokiaFootballGame';
+import { NokiaBounceGame } from './nostalgia/NokiaBounceGame';
+import { SpaceImpactGame } from './nostalgia/SpaceImpactGame';
+import { SkiFreeGame } from './nostalgia/SkiFreeGame';
+import { DrPixelGame } from './nostalgia/DrPixelGame';
+import { RoadRashGame } from './racing/RoadRashGame';
 
 import { WordScrambleGame } from './puzzles2/WordScrambleGame';
 import { HangmanArcadeGame } from './puzzles2/HangmanArcadeGame';
@@ -241,6 +246,11 @@ const GAME_COMPONENTS = {
   'metal-commando': MetalCommandoGame,
   'nokia-cricket': NokiaCricketGame,
   'nokia-football': NokiaFootballGame,
+  'nokia-bounce': NokiaBounceGame,
+  'space-impact': SpaceImpactGame,
+  'ski-free': SkiFreeGame,
+  'dr-pixel': DrPixelGame,
+  'road-rash': RoadRashGame,
 };
 
 export function GameRouter(props) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { sound } from '../../utils/sound';
+import { PixelIcon } from '../../components/PixelArt';
 
 export function WhackAMoleGame({ score, setScore, paused, onGameOver, setHudInfo }) {
   const [holes, setHoles] = useState(Array(9).fill(null)); // null | 'mole' | 'gold' | 'bomb'
@@ -103,18 +104,17 @@ export function WhackAMoleGame({ score, setScore, paused, onGameOver, setHudInfo
             {kind && (
               <div
                 style={{
-                  width: 54,
-                  height: 54,
+                  width: 58,
+                  height: 58,
                   border: '2px solid #24221d',
+                  borderRadius: 8,
                   background:
-                    kind === 'gold' ? '#facc15' : kind === 'bomb' ? '#ef4444' : '#b45309',
+                    kind === 'gold' ? '#fef08a' : kind === 'bomb' ? '#fee2e2' : '#fde68a',
                   display: 'grid',
                   placeItems: 'center',
-                  fontSize: 11,
-                  color: kind === 'gold' ? '#24221d' : '#fff',
                 }}
               >
-                {kind === 'bomb' ? 'BOMB' : kind === 'gold' ? '+30' : 'MOLE'}
+                <PixelIcon art={kind === 'bomb' ? 'bomber' : kind === 'gold' ? 'coin-dozer' : 'whack-a-mole'} size={42} />
               </div>
             )}
             <span

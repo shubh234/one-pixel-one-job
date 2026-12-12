@@ -459,6 +459,96 @@ export function renderExtraPixelIcon(art, props) {
           <rect x="12" y="16" width="9" height="3" fill="#334155" stroke="#18181b" strokeWidth="1" />
         </svg>
       );
+    case 'nokia-bounce':
+      return (
+        <svg {...props} viewBox="0 0 24 24">
+          <rect x="2" y="19" width="20" height="3" fill="#475569" />
+          <rect x="2" y="19" width="20" height="1" fill="#94a3b8" />
+          <rect x="16" y="4" width="3" height="15" fill="#d97706" />
+          <rect x="16" y="7" width="3" height="8" fill="#fbbf24" />
+          <rect x="17" y="8" width="1" height="6" fill="#fef3c7" />
+          <rect x="6" y="16" width="2" height="3" fill="#334155" />
+          <rect x="6" y="15" width="2" height="1" fill="#64748b" />
+          <rect x="7" y="7" width="7" height="7" fill="#dc2626" />
+          <rect x="8" y="6" width="5" height="9" fill="#ef4444" />
+          <rect x="6" y="8" width="9" height="5" fill="#ef4444" />
+          <rect x="8" y="8" width="2" height="2" fill="#fecaca" />
+          <rect x="9" y="12" width="3" height="1" fill="#991b1b" />
+        </svg>
+      );
+
+    case 'space-impact':
+      return (
+        <svg {...props} viewBox="0 0 24 24">
+          <rect x="2" y="10" width="5" height="4" fill="#38bdf8" />
+          <rect x="3" y="8" width="4" height="2" fill="#0284c7" />
+          <rect x="3" y="14" width="4" height="2" fill="#0284c7" />
+          <rect x="7" y="11" width="3" height="2" fill="#bae6fd" />
+          <rect x="11" y="11" width="3" height="2" fill="#fde047" />
+          <rect x="15" y="7" width="6" height="6" fill="#a855f7" />
+          <rect x="16" y="5" width="4" height="2" fill="#c084fc" />
+          <rect x="16" y="13" width="4" height="2" fill="#7e22ce" />
+          <rect x="16" y="9" width="2" height="2" fill="#fef08a" />
+          <rect x="19" y="9" width="2" height="2" fill="#fef08a" />
+          <rect x="15" y="15" width="2" height="2" fill="#f43f5e" />
+          <rect x="19" y="15" width="2" height="2" fill="#f43f5e" />
+        </svg>
+      );
+
+    case 'ski-free':
+      return (
+        <svg {...props} viewBox="0 0 24 24">
+          <rect x="16" y="4" width="4" height="4" fill="#15803d" />
+          <rect x="15" y="8" width="6" height="4" fill="#16a34a" />
+          <rect x="14" y="12" width="8" height="3" fill="#166534" />
+          <rect x="17" y="15" width="2" height="3" fill="#78350f" />
+          <rect x="6" y="4" width="5" height="3" fill="#ef4444" />
+          <rect x="7" y="7" width="3" height="3" fill="#fde68a" />
+          <rect x="6" y="10" width="5" height="5" fill="#2563eb" />
+          <rect x="5" y="11" width="1" height="4" fill="#64748b" />
+          <rect x="11" y="11" width="1" height="4" fill="#64748b" />
+          <rect x="4" y="16" width="5" height="2" fill="#0f172a" />
+          <rect x="9" y="17" width="5" height="2" fill="#0f172a" />
+          <rect x="3" y="19" width="3" height="1" fill="#94a3b8" />
+          <rect x="8" y="20" width="3" height="1" fill="#94a3b8" />
+        </svg>
+      );
+
+    case 'dr-pixel':
+      return (
+        <svg {...props} viewBox="0 0 24 24">
+          <rect x="6" y="4" width="6" height="5" fill="#ef4444" />
+          <rect x="12" y="4" width="6" height="5" fill="#3b82f6" />
+          <rect x="7" y="5" width="2" height="2" fill="#fecaca" />
+          <rect x="13" y="5" width="2" height="2" fill="#bfdbfe" />
+          <rect x="4" y="13" width="6" height="6" fill="#eab308" />
+          <rect x="5" y="15" width="1" height="1" fill="#0f172a" />
+          <rect x="8" y="15" width="1" height="1" fill="#0f172a" />
+          <rect x="5" y="17" width="4" height="1" fill="#713f12" />
+          <rect x="14" y="13" width="6" height="6" fill="#ef4444" />
+          <rect x="15" y="15" width="1" height="1" fill="#0f172a" />
+          <rect x="18" y="15" width="1" height="1" fill="#0f172a" />
+          <rect x="15" y="17" width="4" height="1" fill="#7f1d1d" />
+          <rect x="10" y="10" width="4" height="2" fill="#94a3b8" />
+        </svg>
+      );
+
+    case 'road-rash':
+      return (
+        <svg {...props} viewBox="0 0 24 24">
+          <rect x="4" y="18" width="16" height="3" fill="#334155" />
+          <rect x="11" y="19" width="2" height="1" fill="#facc15" />
+          <rect x="9" y="13" width="6" height="7" fill="#1e293b" />
+          <rect x="8" y="9" width="8" height="5" fill="#dc2626" />
+          <rect x="10" y="10" width="4" height="2" fill="#fde047" />
+          <rect x="7" y="8" width="3" height="2" fill="#475569" />
+          <rect x="14" y="8" width="3" height="2" fill="#475569" />
+          <rect x="10" y="3" width="4" height="4" fill="#f8fafc" />
+          <rect x="10" y="5" width="4" height="2" fill="#0f172a" />
+          <rect x="9" y="7" width="6" height="3" fill="#0f172a" />
+        </svg>
+      );
+
     default:
       return null;
   }

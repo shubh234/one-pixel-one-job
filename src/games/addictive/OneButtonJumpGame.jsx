@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { drawClouds, drawSkyBackdrop, ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 540;
 const H = 300;
@@ -116,12 +117,8 @@ export function OneButtonJumpGame({ setScore, paused, onGameOver, setHudInfo }) 
         ctx.beginPath(); ctx.arc(g.x, g.y, 7, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Neon Cube Jumper
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(82, st.py, 22, 24);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(95, st.py + 5, 5, 5);
-      ctx.fillRect(86, st.py + 5, 5, 5);
+      // Pixel Hero Jumper
+      drawSprite(ctx, SPRITES.hero, PALETTE, 92, st.py + 10, 2.5);
 
       st.fx.updateAndDraw(ctx, dt);
     });

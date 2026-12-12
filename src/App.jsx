@@ -300,7 +300,7 @@ export default function App() {
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search 112 games..."
+                  placeholder="Search 117 games..."
                   aria-label="Search games"
                 />
               </label>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 400;
 const H = 440;
@@ -141,21 +142,8 @@ export function SpikeEscapeGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.fillStyle = '#fef08a';
       ctx.fillRect(st.coin.x - 2, st.coin.y - 4, 3, 8);
 
-      // Winged Pixel Bat/Bird Ninja
-      ctx.save();
-      ctx.translate(st.px, st.py);
-      ctx.scale(Math.sign(st.vx) || 1, 1);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(-10, -9, 20, 18);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(2, -6, 6, 6);
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(5, -4, 3, 3);
-      ctx.fillStyle = '#f97316';
-      ctx.fillRect(10, -2, 6, 4); // beak
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(-12, st.vy < 0 ? -4 : 0, 8, 7); // wing
-      ctx.restore();
+      // Winged Pixel Bird Sprite
+      drawSprite(ctx, SPRITES.duck, { ...PALETTE, G: '#38bdf8' }, st.px, st.py, 2.8, st.vx < 0);
 
       st.fx.updateAndDraw(ctx, dt);
     });

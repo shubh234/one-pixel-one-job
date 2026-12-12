@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 540;
 const H = 340;
@@ -96,11 +97,14 @@ export function CaveExplorerGame({ setScore, paused, onGameOver, setHudInfo }) {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, W, H);
 
-      // Cavern walls
-      ctx.fillStyle = '#451a03';
+      // Cavern walls with rocky crust
       st.caves.forEach((s) => {
+        ctx.fillStyle = '#451a03';
         ctx.fillRect(s.x, 0, 21, s.top);
         ctx.fillRect(s.x, s.bot, 21, H - s.bot);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(s.x, Math.max(0, s.top - 6), 21, 6);
+        ctx.fillRect(s.x, s.bot, 21, 6);
       });
 
       // Gems
@@ -109,15 +113,18 @@ export function CaveExplorerGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.beginPath();
         ctx.moveTo(g.x, g.y - 8); ctx.lineTo(g.x + 7, g.y); ctx.lineTo(g.x, g.y + 8); ctx.lineTo(g.x - 7, g.y);
         ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(g.x - 2, g.y - 3, 3, 3);
       });
 
       // Jetpack Explorer Sprite
       if (st.holding) {
         ctx.fillStyle = '#f97316';
-        ctx.fillRect(92, st.py + 6, 6, 10 + Math.random() * 6);
+        ctx.fillRect(92, st.py + 8, 6, 10 + Math.random() * 6);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(93, st.py + 8, 4, 6);
       }
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(95, st.py - 10, 20, 18);
+      drawSprite(ctx, SPRITES.hero, PALETTE, 105, st.py, 2.2);
       ctx.fillStyle = '#38bdf8';
       ctx.fillRect(105, st.py - 7, 8, 6);
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
 import { ParticleFX } from '../../utils/canvasFX';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const W = 560;
 const H = 300;
@@ -122,11 +123,12 @@ export function GravityFlipGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.beginPath(); ctx.arc(o.x, o.y, 7, 0, Math.PI * 2); ctx.fill();
       });
 
-      // Cyber Runner Sprite
-      ctx.fillStyle = st.grav > 0 ? '#38bdf8' : '#f43f5e';
-      ctx.fillRect(96, st.py, 20, 22);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(108, st.grav > 0 ? st.py + 4 : st.py + 12, 6, 4);
+      // Cyber Ninja Runner Sprite (flips upside-down with gravity)
+      ctx.save();
+      ctx.translate(106, st.py + 11);
+      if (st.grav < 0) ctx.scale(1, -1);
+      drawSprite(ctx, SPRITES.ninja, { ...PALETTE, R: st.grav > 0 ? '#38bdf8' : '#f43f5e' }, 0, 0, 2.2);
+      ctx.restore();
 
       st.fx.updateAndDraw(ctx, dt);
     });

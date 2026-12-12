@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { sound } from '../../utils/sound';
 import { startNormalizedLoop } from '../../utils/gameLoop';
+import { drawSprite, SPRITES, PALETTE } from '../../utils/pixelDraw';
 
 const COLS = 13;
 const ROWS = 12;
@@ -154,27 +155,51 @@ export function FroggerGame({ setScore, paused, onGameOver, setHudInfo }) {
         ctx.fillRect(0, r * CELL, COLS * CELL, CELL);
       }
 
-      // Goals
+      // Goals (lilypad alcoves)
       st.goals.forEach((g) => {
-        ctx.fillStyle = st.filled.includes(g) ? '#fde047' : '#22c55e';
-        ctx.fillRect(g * CELL + 4, 6, CELL - 8, CELL * 1.5);
+        ctx.fillStyle = st.filled.includes(g) ? '#fde047' : '#16a34a';
+        ctx.beginPath();
+        ctx.arc(g * CELL + CELL / 2, CELL, CELL * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        if (st.filled.includes(g)) {
+          drawSprite(ctx, SPRITES.frog, PALETTE, g * CELL + CELL / 2, CELL, 2);
+        }
       });
 
-      // Lanes
+      // Lanes (wood logs with bark + cars with windshields & headlights)
       Object.entries(st.lanes).forEach(([rStr, lane]) => {
         const r = Number(rStr);
         lane.items.forEach((pos) => {
-          ctx.fillStyle = lane.type === 'log' ? '#92400e' : lane.color;
-          ctx.fillRect(pos * CELL + 2, r * CELL + 5, lane.w * CELL - 4, CELL - 10);
+          const lx = pos * CELL + 2;
+          const ly = r * CELL + 5;
+          const lw = lane.w * CELL - 4;
+          const lh = CELL - 10;
+          if (lane.type === 'log') {
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(lx, ly, lw, lh);
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(lx + 2, ly + 2, lw - 4, lh - 6);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(lx + 6, ly + 5, lw - 12, 3);
+          } else {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(lx + 4, ly - 2, 7, lh + 4);
+            ctx.fillRect(lx + lw - 11, ly - 2, 7, lh + 4);
+            ctx.fillStyle = lane.color;
+            ctx.fillRect(lx, ly, lw, lh);
+            ctx.fillStyle = '#0f172a';
+            const frontX = lane.speed > 0 ? lx + lw - 12 : lx + 4;
+            ctx.fillRect(frontX, ly + 3, 8, lh - 6);
+            ctx.fillStyle = '#fde047';
+            const lightX = lane.speed > 0 ? lx + lw - 3 : lx;
+            ctx.fillRect(lightX, ly + 2, 3, 4);
+            ctx.fillRect(lightX, ly + lh - 6, 3, 4);
+          }
         });
       });
 
-      // Frog
-      ctx.fillStyle = '#4ade80';
-      ctx.fillRect(st.frog.x * CELL + 6, st.frog.y * CELL + 6, CELL - 12, CELL - 12);
-      ctx.fillStyle = '#052e16';
-      ctx.fillRect(st.frog.x * CELL + 9, st.frog.y * CELL + 8, 4, 4);
-      ctx.fillRect(st.frog.x * CELL + 20, st.frog.y * CELL + 8, 4, 4);
+      // Crisp Pixel-Art Frog
+      drawSprite(ctx, SPRITES.frog, PALETTE, st.frog.x * CELL + CELL / 2, st.frog.y * CELL + CELL / 2, 2.3);
     });
   }, [paused, onGameOver, setScore, setHudInfo]);
 
